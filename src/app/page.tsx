@@ -187,10 +187,10 @@ export default function Home() {
         {/* 页面标题 */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-slate-900 dark:text-slate-50 mb-2">
-            在线定投计算器
+            轻算
           </h1>
           <p className="text-slate-600 dark:text-slate-400">
-            基于天天基金真实数据，计算基金定投收益
+            轻量计算 · 结果本地保存
           </p>
         </div>
 
