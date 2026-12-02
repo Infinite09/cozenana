@@ -1,4 +1,4 @@
-# 在线定投计算器
+# 轻算
 
 这是一个基于 [Next.js 16](https://nextjs.org) + [shadcn/ui](https://ui.shadcn.com) 的在线定投计算器，支持基于天天基金真实数据计算基金定投收益。
 
