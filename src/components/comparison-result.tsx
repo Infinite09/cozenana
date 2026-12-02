@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ComparisonResult } from '@/lib/investment-types';
 import { ChevronDown, ChevronUp, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { exportCsv } from '@/lib/export-csv';
 
 interface ComparisonResultProps {
   result: ComparisonResult;
@@ -14,7 +15,7 @@ export default function ComparisonResultDisplay({ result }: ComparisonResultProp
   const [isExpanded, setIsExpanded] = useState(false);
 
   // 导出数据为CSV
-  const handleExport = () => {
+  const handleExport = async () => {
     // 获取环比类型名称
     const comparisonTypeName = comparisonType === 'weekly'
       ? '每周变化趋势'
@@ -88,26 +89,11 @@ export default function ComparisonResultDisplay({ result }: ComparisonResultProp
     csvContent += `总投入本金,¥${periods.reduce((sum, p) => sum + p.totalPrincipal, 0).toFixed(2)}\n`;
     csvContent += `总收益,¥${periods.reduce((sum, p) => sum + p.totalProfit, 0).toFixed(2)}\n`;
 
-    // 添加BOM头，使Excel能正确识别中文
-    const BOM = '\uFEFF';
-    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-
-    // 创建下载链接
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-
     // 生成文件名：基金代码_环比类型_导出时间.csv
     const now = new Date();
     const timestamp = now.toISOString().slice(0, 10).replace(/-/g, '');
     const fileName = `${result.code}_${comparisonType}_${timestamp}.csv`;
-    link.setAttribute('download', fileName);
-
-    // 触发下载
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    await exportCsv(fileName, csvContent);
   };
 
   return (

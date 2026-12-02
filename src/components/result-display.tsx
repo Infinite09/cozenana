@@ -4,6 +4,7 @@ import { InvestmentCalculatorResult } from '@/lib/investment-types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { exportCsv } from '@/lib/export-csv';
 
 interface ResultDisplayProps {
   result: InvestmentCalculatorResult;
@@ -11,7 +12,7 @@ interface ResultDisplayProps {
 
 export default function ResultDisplay({ result }: ResultDisplayProps) {
   // 导出明细数据为CSV
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     // 准备CSV内容
     let headers = ['日期', '投入(元)', '购买份额', '净值', '期末价值(元)', '收益(元)'];
 
@@ -53,27 +54,10 @@ export default function ResultDisplay({ result }: ResultDisplayProps) {
       ...rows.map(row => row.join(','))
     ].join('\n');
 
-    // 添加BOM以支持中文
-    const BOM = '\uFEFF';
-    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-
-    // 创建下载链接
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-
     // 生成文件名：基金名称_起始日期_结束日期.csv
     const fundName = result.fundName || '定投';
     const fileName = `${fundName}_${result.details[0]?.date}_${result.details[result.details.length - 1]?.date}_投资明细.csv`;
-    link.download = fileName;
-
-    // 触发下载
-    document.body.appendChild(link);
-    link.click();
-
-    // 清理
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    await exportCsv(fileName, csvContent);
   };
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('zh-CN', {

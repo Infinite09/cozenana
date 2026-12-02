@@ -3,6 +3,7 @@
 import { OneTimeInvestmentHistory } from '@/lib/investment-types';
 import { formatDataSource, formatQueryTime } from '@/lib/history-storage';
 import { Button } from '@/components/ui/button';
+import { exportCsv } from '@/lib/export-csv';
 import {
   Table,
   TableBody,
@@ -56,7 +57,7 @@ export default function OneTimeInvestmentHistoryList({
   };
 
   // 导出历史记录为CSV
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     // 准备CSV内容
     const headers = [
       '基金名称',
@@ -102,26 +103,9 @@ export default function OneTimeInvestmentHistoryList({
       ...rows.map(row => row.join(','))
     ].join('\n');
 
-    // 添加BOM以支持中文
-    const BOM = '\uFEFF';
-    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-
-    // 创建下载链接
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-
     // 生成文件名
     const fileName = `一次性投入历史记录_${new Date().toISOString().split('T')[0]}.csv`;
-    link.download = fileName;
-
-    // 触发下载
-    document.body.appendChild(link);
-    link.click();
-
-    // 清理
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    await exportCsv(fileName, csvContent);
   };
 
   return (
