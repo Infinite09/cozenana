@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import HoldingsPanel from '@/components/holdings-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -172,6 +173,8 @@ export default function TradeRecords() {
 
   return (
     <div className="space-y-6">
+      <HoldingsPanel />
+
       {/* 记一笔 */}
       <Card>
         <CardHeader>
