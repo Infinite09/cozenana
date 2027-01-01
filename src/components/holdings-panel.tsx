@@ -21,6 +21,8 @@ const PALETTE = [
   '#14b8a6',
 ];
 
+const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
 function fmt(n: number): string {
   if (!isFinite(n)) return '—';
   return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
@@ -78,23 +80,27 @@ export default function HoldingsPanel() {
       const latest = sorted[sorted.length - 1];
       return { name, entries: sorted, latestAmount: latest.amount, latestTime: latest.time };
     });
-    return list.sort((a, b) => b.latestTime.localeCompare(a.latestTime));
+    return list.sort((a, b) => b.latestAmount - a.latestAmount);
   }, [entries]);
 
   const total = useMemo(() => products.reduce((s, p) => s + p.latestAmount, 0), [products]);
 
-  // 总金额随时间变化：按记录时间点，累积每个产品的最新金额
-  const timeline = useMemo(() => {
-    const sorted = [...entries].sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));
+  // 总金额变化：按月聚合，每月取最后一次变动后的总金额
+  const monthly = useMemo(() => {
+    const sorted = [...entries].sort((a, b) => a.time.localeCompare(b.time));
     const map = new Map<string, number>();
-    const raw: { time: string; total: number }[] = [];
+    const byMonth = new Map<string, number>();
     for (const e of sorted) {
       map.set(e.name, e.amount);
-      raw.push({ time: e.time, total: Array.from(map.values()).reduce((s, v) => s + v, 0) });
+      const totalNow = Array.from(map.values()).reduce((s, v) => s + v, 0);
+      byMonth.set(e.time.slice(0, 7), totalNow);
     }
-    const dedup = new Map<string, number>();
-    for (const p of raw) dedup.set(p.time, p.total);
-    return Array.from(dedup.entries()).map(([time, total]) => ({ time, total }));
+    const lastEntry = sorted[sorted.length - 1];
+    const year = lastEntry ? lastEntry.time.slice(0, 4) : String(new Date().getFullYear());
+    return MONTH_LABELS.map((m, i) => ({
+      month: m,
+      total: byMonth.get(year + '-' + pad(i + 1)) ?? 0,
+    }));
   }, [entries]);
 
   const refresh = async () => {
@@ -146,8 +152,9 @@ export default function HoldingsPanel() {
         <CardDescription>记录每个产品的金额与时间，点击产品可查看和更新金额变化</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* 横条 + 添加 */}
-        <div className="grid gap-6 md:grid-cols-2">
+        {/* 顶部一排：横向比例条 + 总金额变化柱状图 */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* 横向比例条 */}
           <div>
             {products.length > 0 ? (
               <>
@@ -181,11 +188,41 @@ export default function HoldingsPanel() {
               </>
             ) : (
               <div className="flex h-40 items-center justify-center text-sm text-slate-400">
-                还没有持仓，右侧添加第一个产品。
+                还没有持仓，下方添加第一个产品。
               </div>
             )}
           </div>
 
+          {/* 总金额变化柱状图（12 个月） */}
+          <div>
+            {products.length > 0 ? (
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xs text-slate-400">总金额变化</span>
+                  <span className="text-xs text-slate-400">（每月取最后一次）</span>
+                </div>
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={monthly} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 10 }} width={52} tickFormatter={(v) => fmt(Number(v))} />
+                      <Tooltip formatter={(v) => fmt(Number(v))} />
+                      <Bar dataKey="total" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-40 items-center justify-center text-sm text-slate-400">
+                暂无数据。
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 底部：添加产品 + 产品列表 */}
+        <div className="space-y-4">
           <div>
             <div className="grid grid-cols-[1fr_1fr_auto] gap-3">
               <div className="space-y-2">
@@ -211,92 +248,73 @@ export default function HoldingsPanel() {
             </div>
             <p className="mt-2 text-xs text-slate-400">只有新增产品时才点「添加」；更新已有产品金额请点下面的产品。</p>
           </div>
-        </div>
 
-        {/* 产品列表 */}
-        {products.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">产品</p>
-            <div className="divide-y rounded-lg border">
-              {products.map((p) => {
-                const isOpen = expanded === p.name;
-                return (
-                  <div key={p.name}>
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-slate-50"
-                      onClick={() => {
-                        setExpanded(isOpen ? null : p.name);
-                        setUpdateAmount('');
-                      }}
-                    >
-                      <span className="font-medium text-slate-700">{p.name}</span>
-                      <span className="ml-auto font-medium">{fmt(p.latestAmount)}</span>
-                      <span className="w-32 text-right text-xs text-slate-400">{p.latestTime}</span>
-                    </button>
+          {products.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">产品</p>
+              <div className="divide-y rounded-lg border">
+                {products.map((p) => {
+                  const isOpen = expanded === p.name;
+                  return (
+                    <div key={p.name}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-slate-50"
+                        onClick={() => {
+                          setExpanded(isOpen ? null : p.name);
+                          setUpdateAmount('');
+                        }}
+                      >
+                        <span className="font-medium text-slate-700">{p.name}</span>
+                        <span className="ml-auto font-medium">{fmt(p.latestAmount)}</span>
+                        <span className="w-32 text-right text-xs text-slate-400">{p.latestTime}</span>
+                      </button>
 
-                    {isOpen && (
-                      <div className="border-t bg-slate-50 px-4 py-3">
-                        <div className="grid grid-cols-[1fr_auto] gap-3">
-                          <div className="space-y-2">
-                            <Label>更新金额（上次：{fmt(p.latestAmount)}）</Label>
-                            <Input
-                              type="number"
-                              min="0"
-                              step="any"
-                              placeholder={fmt(p.latestAmount)}
-                              value={updateAmount}
-                              onChange={(e) => setUpdateAmount(e.target.value)}
-                            />
+                      {isOpen && (
+                        <div className="border-t bg-slate-50 px-4 py-3">
+                          <div className="grid grid-cols-[1fr_auto] gap-3">
+                            <div className="space-y-2">
+                              <Label>更新金额（上次：{fmt(p.latestAmount)}）</Label>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder={fmt(p.latestAmount)}
+                                value={updateAmount}
+                                onChange={(e) => setUpdateAmount(e.target.value)}
+                              />
+                            </div>
+                            <div className="flex items-end">
+                              <Button type="button" variant="outline" onClick={() => handleUpdate(p.name)}>
+                                更新
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex items-end">
-                            <Button type="button" variant="outline" onClick={() => handleUpdate(p.name)}>
-                              更新
+
+                          <div className="mt-3 space-y-1">
+                            <p className="text-xs text-slate-400">金额变化记录</p>
+                            {[...p.entries].reverse().map((e, i) => (
+                              <div key={i} className="flex items-center justify-between text-sm">
+                                <span className="text-slate-500">{e.time}</span>
+                                <span className="font-medium">{fmt(e.amount)}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="mt-3 text-right">
+                            <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(p.name)}>
+                              删除产品
                             </Button>
                           </div>
                         </div>
-
-                        <div className="mt-3 space-y-1">
-                          <p className="text-xs text-slate-400">金额变化记录</p>
-                          {[...p.entries].reverse().map((e, i) => (
-                            <div key={i} className="flex items-center justify-between text-sm">
-                              <span className="text-slate-500">{e.time}</span>
-                              <span className="font-medium">{fmt(e.amount)}</span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="mt-3 text-right">
-                          <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(p.name)}>
-                            删除产品
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
-
-        {/* 总金额变化柱状图 */}
-        {timeline.length > 1 && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">总金额变化</p>
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={timeline} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="time" tick={{ fontSize: 10 }} tickFormatter={(t) => String(t).slice(5)} />
-                  <YAxis tick={{ fontSize: 10 }} width={50} tickFormatter={(v) => fmt(Number(v))} />
-                  <Tooltip formatter={(v) => fmt(Number(v))} labelFormatter={(l) => String(l)} />
-                  <Bar dataKey="total" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {toast && (
           <div className="fixed bottom-8 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-800 px-4 py-2 text-sm text-white shadow-lg">
