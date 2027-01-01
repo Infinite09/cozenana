@@ -43,7 +43,7 @@ import { fetchAssetQuote } from '@/lib/quote-fetch';
 
 const STORAGE_KEY = 'qingsuan_ladder_inputs';
 
-type AssetRow = LadderAssetInput & { id: string };
+type AssetRow = LadderAssetInput & { id: string; queryPrice: number | null };
 
 interface LadderInputs {
   totalCapital: string;
@@ -70,6 +70,7 @@ function blankAsset(type: AssetType = '美股'): AssetRow {
     low: null,
     lowDate: '',
     current: null,
+    queryPrice: null,
   };
 }
 
@@ -78,7 +79,7 @@ function loadInputs(): LadderInputs {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') as Partial<LadderInputs> | null;
     if (saved && Array.isArray(saved.assets) && saved.assets.length) {
       const allocations = { ...DEFAULT_ALLOCATIONS, ...(saved.allocations || {}) };
-      const assets = saved.assets.map((a) => ({ ...a, id: a.id || newId() }));
+      const assets = saved.assets.map((a) => ({ ...a, id: a.id || newId(), queryPrice: a.queryPrice ?? null }));
       return {
         totalCapital: saved.totalCapital ?? '100',
         allocations,
@@ -114,6 +115,17 @@ function parseNumOrNull(v: string): number | null {
   if (v === '') return null;
   const n = parseFloat(v);
   return isNaN(n) ? null : n;
+}
+
+// 查询价相对基准价的涨跌幅（仅展示用，不参与分档计算）
+function changeRate(price: number | null, base: number | null): number | null {
+  if (price == null || base == null || base <= 0) return null;
+  return (price - base) / base;
+}
+
+function signedPct(f: number): string {
+  const v = Math.round(f * 100);
+  return (v > 0 ? '+' : '') + v + '%';
 }
 
 export default function LadderReference() {
@@ -182,7 +194,7 @@ export default function LadderReference() {
 
   const fillSample = () => {
     setInputs(() => {
-      const rows: AssetRow[] = SAMPLE_ASSETS.map((s) => ({ ...s, id: newId() }));
+      const rows: AssetRow[] = SAMPLE_ASSETS.map((s) => ({ ...s, id: newId(), queryPrice: null }));
       const allocations: Record<AssetType, number> = { 美股: 50, 红利: 20, 黄金: 15, [CASH]: 15 };
       return {
         totalCapital: '100',
@@ -311,8 +323,11 @@ export default function LadderReference() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {inputs.assets.map((a) => (
-            <div key={a.id} className="rounded-lg border border-slate-200 p-4">
+          {inputs.assets.map((a) => {
+            const qHigh = changeRate(a.queryPrice, a.high);
+            const qLow = changeRate(a.queryPrice, a.low);
+            return (
+              <div key={a.id} className="rounded-lg border border-slate-200 p-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
                 <div className="space-y-2">
                   <Label>标的名称</Label>
@@ -436,8 +451,50 @@ export default function LadderReference() {
                   />
                 </div>
               </div>
+
+              <div className="mt-3 rounded-md bg-slate-50 p-3">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-2">
+                    <Label>查询价格</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="仅查询涨跌"
+                      disabled={a.type === CASH}
+                      value={a.queryPrice == null ? '' : a.queryPrice}
+                      onChange={(e) => updateAsset(a.id, { queryPrice: parseNumOrNull(e.target.value) })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>相对本轮高点</Label>
+                    <div className="flex h-9 items-center text-sm font-medium">
+                      {qHigh == null ? (
+                        <span className="text-slate-400">需先填高点</span>
+                      ) : (
+                        <span className={qHigh >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                          {signedPct(qHigh)}（{qHigh >= 0 ? '涨' : '跌'}）
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>相对本轮低点</Label>
+                    <div className="flex h-9 items-center text-sm font-medium">
+                      {qLow == null ? (
+                        <span className="text-slate-400">需先填低点</span>
+                      ) : (
+                        <span className={qLow >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                          {signedPct(qLow)}（{qLow >= 0 ? '涨' : '跌'}）
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          ))}
+            );
+          })}
 
           <div className="flex flex-wrap gap-3">
             <Button type="button" variant="outline" onClick={addAsset}>
