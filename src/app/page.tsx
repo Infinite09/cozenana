@@ -23,7 +23,7 @@ import ComparisonResultDisplay from '@/components/comparison-result';
 import ComparisonChart from '@/components/comparison-chart';
 import FundCompareForm from '@/components/fund-compare-form';
 import FundCompareChart from '@/components/fund-compare-chart';
-import PositionTracking from '@/components/position-tracking';
+import PositionManager from '@/components/position-manager';
 import OneTimeInvestmentForm from '@/components/one-time-investment-form';
 import OneTimeInvestmentResultDisplay, { OneTimeInvestmentResult } from '@/components/one-time-investment-result';
 import OneTimeInvestmentHistoryList from '@/components/one-time-investment-history-list';
@@ -654,7 +654,7 @@ export default function Home() {
 
           {/* 持仓记录页面 */}
           <TabsContent value="position">
-            <PositionTracking />
+            <PositionManager />
           </TabsContent>
 
         </Tabs>
