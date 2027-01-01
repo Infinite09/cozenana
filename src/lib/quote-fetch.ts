@@ -154,3 +154,43 @@ export async function fetchAssetQuote(code: string): Promise<AssetQuote> {
     }
   }
 }
+
+export interface CloseByDateResult {
+  price: number;
+  date: string;
+  exact: boolean;
+}
+
+// 按代码查某日期的收盘价；若当天非交易日，退回最近的一个交易日
+export async function fetchCloseByDate(code: string, dateStr: string): Promise<CloseByDateResult> {
+  if (!code) throw new Error('未填代码');
+
+  let bars: Bar[];
+  try {
+    bars = await fetchTencent(code);
+  } catch {
+    try {
+      bars = await fetchEastmoney(code);
+    } catch {
+      throw new Error('两个数据源都取不到');
+    }
+  }
+
+  const sorted = bars.slice().sort((a, b) => a.date.localeCompare(b.date));
+  let best: Bar | null = null;
+  let exact = false;
+  for (const b of sorted) {
+    if (b.date === dateStr) {
+      best = b;
+      exact = true;
+      break;
+    }
+    if (b.date < dateStr) {
+      best = b;
+    } else {
+      break;
+    }
+  }
+  if (!best) throw new Error('该日期早于可查询区间（近 3 年）');
+  return { price: best.close, date: best.date, exact };
+}

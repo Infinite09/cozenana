@@ -39,11 +39,17 @@ import {
   type LadderAssetResult,
   type LadderResult,
 } from '@/lib/ladder-calculator';
-import { fetchAssetQuote } from '@/lib/quote-fetch';
+import { fetchAssetQuote, fetchCloseByDate } from '@/lib/quote-fetch';
 
 const STORAGE_KEY = 'qingsuan_ladder_inputs';
 
-type AssetRow = LadderAssetInput & { id: string; queryPrice: number | null };
+type AssetRow = LadderAssetInput & {
+  id: string;
+  queryDate: string;
+  queryPrice: number | null;
+  queryResultDate: string;
+  queryExact: boolean;
+};
 
 interface LadderInputs {
   totalCapital: string;
@@ -70,7 +76,10 @@ function blankAsset(type: AssetType = '美股'): AssetRow {
     low: null,
     lowDate: '',
     current: null,
+    queryDate: '',
     queryPrice: null,
+    queryResultDate: '',
+    queryExact: false,
   };
 }
 
@@ -79,7 +88,14 @@ function loadInputs(): LadderInputs {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') as Partial<LadderInputs> | null;
     if (saved && Array.isArray(saved.assets) && saved.assets.length) {
       const allocations = { ...DEFAULT_ALLOCATIONS, ...(saved.allocations || {}) };
-      const assets = saved.assets.map((a) => ({ ...a, id: a.id || newId(), queryPrice: a.queryPrice ?? null }));
+      const assets = saved.assets.map((a) => ({
+        ...a,
+        id: a.id || newId(),
+        queryDate: a.queryDate ?? '',
+        queryPrice: a.queryPrice ?? null,
+        queryResultDate: a.queryResultDate ?? '',
+        queryExact: a.queryExact ?? false,
+      }));
       return {
         totalCapital: saved.totalCapital ?? '100',
         allocations,
@@ -133,6 +149,7 @@ export default function LadderReference() {
   const [result, setResult] = useState<LadderResult | null>(null);
   const [fetching, setFetching] = useState(false);
   const [fetchMsg, setFetchMsg] = useState('');
+  const [queryingId, setQueryingId] = useState<string | null>(null);
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -194,7 +211,14 @@ export default function LadderReference() {
 
   const fillSample = () => {
     setInputs(() => {
-      const rows: AssetRow[] = SAMPLE_ASSETS.map((s) => ({ ...s, id: newId(), queryPrice: null }));
+      const rows: AssetRow[] = SAMPLE_ASSETS.map((s) => ({
+        ...s,
+        id: newId(),
+        queryDate: '',
+        queryPrice: null,
+        queryResultDate: '',
+        queryExact: false,
+      }));
       const allocations: Record<AssetType, number> = { 美股: 50, 红利: 20, 黄金: 15, [CASH]: 15 };
       return {
         totalCapital: '100',
@@ -239,6 +263,33 @@ export default function LadderReference() {
     if (fails.length && !ok) setToast('拉取失败：' + fails.join('、'));
     else if (fails.length) setToast('成功 ' + ok + ' 个，失败：' + fails.join('、'));
     else setToast('已刷新 ' + ok + ' 个标的的行情');
+  };
+
+  const handleQuery = async (id: string) => {
+    const a = inputs.assets.find((x) => x.id === id);
+    if (!a || a.type === CASH) return;
+    if (!a.code) {
+      setToast('请先填代码');
+      return;
+    }
+    if (!a.queryDate) {
+      setToast('请先选查询日期');
+      return;
+    }
+    setQueryingId(id);
+    try {
+      const r = await fetchCloseByDate(a.code, a.queryDate);
+      updateAsset(id, {
+        queryPrice: r.price,
+        queryResultDate: r.date,
+        queryExact: r.exact,
+      });
+      if (!r.exact) setToast('该日期非交易日，已取最近交易日 ' + r.date);
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : '查询失败');
+    } finally {
+      setQueryingId(null);
+    }
   };
 
   const handleCalculate = () => {
@@ -453,44 +504,62 @@ export default function LadderReference() {
               </div>
 
               <div className="mt-3 rounded-md bg-slate-50 p-3">
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="flex flex-wrap items-end gap-3">
                   <div className="space-y-2">
-                    <Label>查询价格</Label>
+                    <Label>查询日期</Label>
                     <Input
-                      type="number"
-                      min="0"
-                      step="any"
-                      placeholder="仅查询涨跌"
+                      type="date"
                       disabled={a.type === CASH}
-                      value={a.queryPrice == null ? '' : a.queryPrice}
-                      onChange={(e) => updateAsset(a.id, { queryPrice: parseNumOrNull(e.target.value) })}
+                      value={a.queryDate}
+                      onChange={(e) =>
+                        updateAsset(a.id, {
+                          queryDate: e.target.value,
+                          queryPrice: null,
+                          queryResultDate: '',
+                          queryExact: false,
+                        })
+                      }
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>相对本轮高点</Label>
-                    <div className="flex h-9 items-center text-sm font-medium">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={a.type === CASH || queryingId === a.id}
+                    onClick={() => handleQuery(a.id)}
+                  >
+                    {queryingId === a.id ? '查询中…' : '查询'}
+                  </Button>
+                </div>
+
+                {a.queryPrice != null && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+                    <span className="text-slate-500">
+                      {a.queryResultDate && !a.queryExact ? `${a.queryResultDate} 收盘价 ` : '收盘价 '}
+                      <b className="text-slate-800">{fmt(a.queryPrice)}</b>
+                    </span>
+                    <span className="text-slate-500">
+                      相对本轮高点{' '}
                       {qHigh == null ? (
                         <span className="text-slate-400">需先填高点</span>
                       ) : (
-                        <span className={qHigh >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                        <b className={qHigh >= 0 ? 'text-emerald-600' : 'text-red-600'}>
                           {signedPct(qHigh)}（{qHigh >= 0 ? '涨' : '跌'}）
-                        </span>
+                        </b>
                       )}
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>相对本轮低点</Label>
-                    <div className="flex h-9 items-center text-sm font-medium">
+                    </span>
+                    <span className="text-slate-500">
+                      相对本轮低点{' '}
                       {qLow == null ? (
                         <span className="text-slate-400">需先填低点</span>
                       ) : (
-                        <span className={qLow >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                        <b className={qLow >= 0 ? 'text-emerald-600' : 'text-red-600'}>
                           {signedPct(qLow)}（{qLow >= 0 ? '涨' : '跌'}）
-                        </span>
+                        </b>
                       )}
-                    </div>
+                    </span>
                   </div>
-                </div>
+                )}
               </div>
             </div>
             );
