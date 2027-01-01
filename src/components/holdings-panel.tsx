@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { loadHoldings, saveHoldings, type HoldingEntry, type HoldingRecord } from '@/lib/holdings-store';
+import { listHoldings, insertHolding, deleteHolding, type HoldingEntry, type HoldingRecord } from '@/lib/holdings-store';
 
 const PALETTE = [
   '#2563eb',
@@ -35,11 +35,21 @@ function nowTime(): string {
 }
 
 export default function HoldingsPanel() {
-  const [records, setRecords] = useState<HoldingRecord[]>(() => loadHoldings());
+  const [records, setRecords] = useState<HoldingRecord[]>([]);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [draft, setDraft] = useState<HoldingEntry[]>([]);
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    listHoldings().then((r) => {
+      if (mounted) setRecords(r);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -76,23 +86,25 @@ export default function HoldingsPanel() {
     setDraft((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!draft.length) {
       setToast('请先添加至少一条产品');
       return;
     }
-    const rec: HoldingRecord = { id: 'h' + Date.now(), time: nowTime(), entries: draft };
-    const next = [rec, ...records];
-    saveHoldings(next);
-    setRecords(next);
+    const rec: HoldingRecord = {
+      id: 'h' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+      time: nowTime(),
+      entries: draft,
+    };
+    await insertHolding(rec);
+    setRecords((prev) => [rec, ...prev]);
     setDraft([]);
     setToast('已记录持仓');
   };
 
-  const handleDelete = (id: string) => {
-    const next = records.filter((r) => r.id !== id);
-    saveHoldings(next);
-    setRecords(next);
+  const handleDelete = async (id: string) => {
+    await deleteHolding(id);
+    setRecords((prev) => prev.filter((r) => r.id !== id));
   };
 
   return (
