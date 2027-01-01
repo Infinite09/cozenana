@@ -241,10 +241,13 @@ export async function calculateComparisonClient(
       fundName = fundInfo.name;
     }
 
+    // 一次性投入以「上一期期末收盘」为基准，取数范围需向前多取一段时间
+    const fetchStartDate = getDaysBeforeDate(startDate, 30);
+
     const result = await getNavDataForRequest(
       code,
       body.dataSource,
-      startDate,
+      fetchStartDate,
       endDate
     );
     navData = result.navData;
@@ -255,7 +258,11 @@ export async function calculateComparisonClient(
   } catch (error) {
     if (body.dataSource === 'secondary') {
       try {
-        const primaryData = await getFundNavDataClient(code, startDate, endDate);
+        const primaryData = await getFundNavDataClient(
+          code,
+          getDaysBeforeDate(startDate, 30),
+          endDate
+        );
         navData = convertToNavData(primaryData, 'primary');
         body.dataSource = 'primary';
       } catch {

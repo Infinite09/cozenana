@@ -152,7 +152,7 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
         <p className="text-xs text-slate-600 dark:text-slate-400">
           {investmentMode === 'recurring'
             ? '每个周期内按交易日逐日买入，比较各周期的定投收益。'
-            : '每个周期在期初一次性买入并持有到该期结束，比较不同时点入场的收益差异。'}
+            : '以上一期最后一个交易日的收盘为基准，持有到该期结束，与基金年度涨幅口径一致。'}
         </p>
       </div>
 
@@ -226,7 +226,7 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
         />
         <p className="text-xs text-slate-600 dark:text-slate-400">
           {investmentMode === 'lumpSum'
-            ? '每个周期在期初投入该金额，持有到该周期结束，各周期独立结算'
+            ? '以上一期末收盘为基准投入该金额，持有到该周期结束，各周期独立结算'
             : '环比计算采用每日定投方式，每个交易日都会投入该金额'}
         </p>
       </div>

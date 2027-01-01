@@ -59,6 +59,35 @@ function calculateAnnualizedReturn(
   return (Math.pow(finalAmount / amount, TRADING_DAYS_PER_YEAR / tradingDays) - 1) * 100;
 }
 
+export interface LumpSumOptions {
+  /**
+   * 起点取「开始日期当日或之前」的最后一个净值，而不是「当日或之后」的第一个。
+   * 用于环比分析：以上一期期末收盘为基准，使各期首尾衔接、不遗漏跨期跳空。
+   */
+  startFromPreviousClose?: boolean;
+}
+
+/**
+ * 找出日期不晚于给定日期的最后一个净值
+ */
+function findLastOnOrBefore(
+  navData: NavDataPoint[],
+  date: Date
+): NavDataPoint | undefined {
+  let best: NavDataPoint | undefined;
+  let bestTime = Number.NEGATIVE_INFINITY;
+
+  for (const item of navData) {
+    const time = new Date(item.date).getTime();
+    if (time <= date.getTime() && time > bestTime) {
+      best = item;
+      bestTime = time;
+    }
+  }
+
+  return best;
+}
+
 /**
  * 一次性投入收益计算（纯函数）
  *
@@ -68,7 +97,8 @@ function calculateAnnualizedReturn(
 export function calculateLumpSumInvestment(
   request: LumpSumInvestmentRequest,
   navData: NavDataPoint[],
-  fundName?: string
+  fundName?: string,
+  options?: LumpSumOptions
 ): LumpSumInvestmentResult {
   const { code, dataSource, startDate, endDate, amount } = request;
 
@@ -79,7 +109,10 @@ export function calculateLumpSumInvestment(
   const start = new Date(startDate);
   const end = new Date(endDate);
 
-  const startNavData = navData.find((item) => new Date(item.date) >= start);
+  const startNavData = options?.startFromPreviousClose
+    ? findLastOnOrBefore(navData, start) ??
+      navData.find((item) => new Date(item.date) >= start)
+    : navData.find((item) => new Date(item.date) >= start);
 
   const endNavData = navData.reduce((prev, curr) => {
     const currDate = new Date(curr.date);

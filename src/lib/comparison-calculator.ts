@@ -116,7 +116,8 @@ export function calculateComparisonInvestment(
             amount,
           },
           navData,
-          fundName
+          fundName,
+          { startFromPreviousClose: true }
         );
 
         periods.push({
