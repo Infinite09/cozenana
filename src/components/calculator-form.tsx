@@ -26,7 +26,7 @@ interface FundInfo {
 }
 
 export default function CalculatorForm({ onCalculate, loading }: CalculatorFormProps) {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('270042');
   const [dataSource, setDataSource] = useState<DataSource>('primary'); // 默认一级市场
   const [frequency, setFrequency] = useState<InvestmentFrequency>('monthly');
   const [weekday, setWeekday] = useState<Weekday>(1); // 默认周一

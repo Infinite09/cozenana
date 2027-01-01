@@ -19,7 +19,7 @@ interface ComparisonFormProps {
 }
 
 export default function ComparisonForm({ onCalculate, loading }: ComparisonFormProps) {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('270042');
   const [dataSource, setDataSource] = useState<DataSource>('primary');
   const [investmentMode, setInvestmentMode] = useState<ComparisonInvestmentMode>('recurring');
   const [comparisonType, setComparisonType] = useState<ComparisonType>('monthly');

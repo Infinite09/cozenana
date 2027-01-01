@@ -24,7 +24,7 @@ function getDefaultDateRange() {
 }
 
 export default function FundCompareForm({ onCalculate, loading }: FundCompareFormProps) {
-  const [codeA, setCodeA] = useState('');
+  const [codeA, setCodeA] = useState('270042');
   const [codeB, setCodeB] = useState('');
   const [dateRange] = useState(getDefaultDateRange);
   const [startDate, setStartDate] = useState(dateRange.startDate);

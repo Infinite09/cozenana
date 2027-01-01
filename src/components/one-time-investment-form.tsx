@@ -20,7 +20,7 @@ interface OneTimeInvestmentFormProps {
 }
 
 export default function OneTimeInvestmentForm({ onCalculate, loading }: OneTimeInvestmentFormProps) {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('270042');
   const [dataSource, setDataSource] = useState<'primary' | 'secondary'>('primary');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');

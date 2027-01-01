@@ -211,7 +211,7 @@ export default function Home() {
                 <CardHeader>
                   <CardTitle>投资参数</CardTitle>
                   <CardDescription>
-                    输入基金代码（6位数字），查询并计算定投收益
+                    同一只基金分多期买入，算累计投入、期末市值与年化收益（主要可计算二级市场的每日溢价）
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -331,7 +331,7 @@ export default function Home() {
                 <CardHeader>
                   <CardTitle>投资参数</CardTitle>
                   <CardDescription>
-                    输入基金代码和投资参数，计算一次性投入的收益
+                    同一只基金只买一次，算这笔投入到期后的收益与年化
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -422,7 +422,7 @@ export default function Home() {
                 <CardHeader>
                   <CardTitle>环比分析参数</CardTitle>
                   <CardDescription>
-                    输入基金代码和时间范围，分析每周或每月的定投收益变化
+                    同一只基金切成多段，可计算一只基金的每年度收益率/每月度收益率（只要使用一次性投入功能）
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -509,7 +509,7 @@ export default function Home() {
                 <CardHeader>
                   <CardTitle>基金对比参数</CardTitle>
                   <CardDescription>
-                    输入 2 个基金代码和同一时间段，对比净值走势
+                    两只基金放在同一区间，比净值走势与区间涨跌幅
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
