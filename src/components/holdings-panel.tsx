@@ -5,7 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { loadHoldings, saveHoldings, type HoldingEntry, type HoldingRecord } from '@/lib/holdings-store';
 
 const PALETTE = [
@@ -53,11 +52,6 @@ export default function HoldingsPanel() {
   const total = useMemo(() => {
     if (!latest) return 0;
     return latest.entries.reduce((s, e) => s + (e.amount || 0), 0);
-  }, [latest]);
-
-  const pieData = useMemo(() => {
-    if (!latest) return [];
-    return latest.entries.filter((e) => e.amount > 0).map((e) => ({ name: e.name, value: e.amount }));
   }, [latest]);
 
   const draftTotal = useMemo(() => draft.reduce((s, e) => s + e.amount, 0), [draft]);
@@ -109,41 +103,37 @@ export default function HoldingsPanel() {
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
-          {/* 饼图 */}
+          {/* 横向比例条 */}
           <div>
             {latest ? (
               <>
-                <div className="relative h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={70}
-                        outerRadius={100}
-                        paddingAngle={2}
-                        strokeWidth={1}
-                      >
-                        {pieData.map((entry, i) => (
-                          <Cell key={entry.name + '-' + i} fill={PALETTE[i % PALETTE.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(value) => fmt(Number(value))} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xs text-slate-400">总金额</span>
-                    <span className="text-2xl font-bold">{fmt(total)}</span>
-                  </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xs text-slate-400">总金额</span>
+                  <span className="text-2xl font-bold">{fmt(total)}</span>
                 </div>
-                <p className="mt-2 text-center text-xs text-slate-500">记录时间：{latest.time}</p>
-                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <div className="mt-2 flex h-6 w-full overflow-hidden rounded-full bg-slate-100">
+                  {latest.entries
+                    .filter((e) => e.amount > 0)
+                    .map((e, i) => {
+                      const w = total > 0 ? (e.amount / total) * 100 : 0;
+                      return (
+                        <div
+                          key={i}
+                          style={{ width: w + '%', backgroundColor: PALETTE[i % PALETTE.length] }}
+                        />
+                      );
+                    })}
+                </div>
+                <p className="mt-2 text-xs text-slate-500">记录时间：{latest.time}</p>
+                <div className="mt-3 space-y-2 text-sm">
                   {latest.entries.map((e, i) => {
                     const pct = total > 0 ? Math.round((e.amount / total) * 100) : 0;
                     return (
                       <div key={i} className="flex items-center gap-2">
-                        <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: PALETTE[i % PALETTE.length] }} />
+                        <span
+                          className="inline-block h-3 w-3 shrink-0 rounded-full"
+                          style={{ backgroundColor: PALETTE[i % PALETTE.length] }}
+                        />
                         <span className="truncate text-slate-500">{e.name}</span>
                         <span className="ml-auto font-medium">{fmt(e.amount)}</span>
                         <span className="w-10 text-right text-xs text-slate-400">{pct}%</span>
@@ -153,8 +143,8 @@ export default function HoldingsPanel() {
                 </div>
               </>
             ) : (
-              <div className="flex h-64 items-center justify-center text-sm text-slate-400">
-                还没有持仓，右侧填好产品保存后这里会显示饼图。
+              <div className="flex h-40 items-center justify-center text-sm text-slate-400">
+                还没有持仓，右侧填好产品保存后这里会显示比例条。
               </div>
             )}
           </div>
