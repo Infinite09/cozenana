@@ -96,11 +96,11 @@ export const DEFAULT_CODE: Record<InvestType, string> = {
   黄金: '518880',
 };
 
-export const DEFAULT_RATIOS: Record<AssetType, number> = {
-  美股: 50,
-  红利: 20,
-  黄金: 15,
-  [CASH]: 15,
+export const DEFAULT_ALLOCATIONS: Record<AssetType, number> = {
+  美股: 80,
+  红利: 0,
+  黄金: 0,
+  [CASH]: 20,
 };
 
 export const SAMPLE_ASSETS: Array<{

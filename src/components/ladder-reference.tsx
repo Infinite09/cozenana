@@ -24,7 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   TYPES,
   CASH,
-  DEFAULT_RATIOS,
+  DEFAULT_ALLOCATIONS,
   DEFAULT_CODE,
   SAMPLE_ASSETS,
   type AssetType,
@@ -47,7 +47,7 @@ type AssetRow = LadderAssetInput & { id: string };
 
 interface LadderInputs {
   totalCapital: string;
-  ratios: Record<AssetType, number>;
+  allocations: Record<AssetType, number>;
   assets: AssetRow[];
 }
 
@@ -60,9 +60,9 @@ function newId(): string {
 function blankAsset(type: AssetType = '美股'): AssetRow {
   return {
     id: newId(),
-    name: '',
+    name: type === CASH ? '' : '纳指',
     type,
-    code: type === CASH ? '' : DEFAULT_CODE[type as InvestType] || '',
+    code: type === CASH ? '' : DEFAULT_CODE[type as InvestType] || 'QQQ',
     pool: 0,
     actual: null,
     high: null,
@@ -77,27 +77,26 @@ function loadInputs(): LadderInputs {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') as Partial<LadderInputs> | null;
     if (saved && Array.isArray(saved.assets) && saved.assets.length) {
+      const allocations = { ...DEFAULT_ALLOCATIONS, ...(saved.allocations || {}) };
+      const assets = saved.assets.map((a) => ({ ...a, id: a.id || newId() }));
       return {
-        totalCapital: saved.totalCapital ?? '',
-        ratios: { ...DEFAULT_RATIOS, ...(saved.ratios || {}) },
-        assets: saved.assets.map((a) => ({ ...a, id: a.id || newId() })),
+        totalCapital: saved.totalCapital ?? '100',
+        allocations,
+        assets: distributePools(assets, allocations),
       };
     }
   } catch {
     // 忽略损坏的本地数据
   }
-  return { totalCapital: '', ratios: { ...DEFAULT_RATIOS }, assets: [blankAsset('美股')] };
+  return {
+    totalCapital: '100',
+    allocations: { ...DEFAULT_ALLOCATIONS },
+    assets: distributePools([blankAsset('美股')], DEFAULT_ALLOCATIONS),
+  };
 }
 
-// 按模块比例把规划资金写入每个标的；同类型多个标的平均分配
-function distributePools(
-  assets: AssetRow[],
-  totalStr: string,
-  ratios: Record<AssetType, number>,
-): AssetRow[] {
-  const t = parseFloat(totalStr);
-  if (isNaN(t) || t <= 0) return assets;
-
+// 按各模块金额把规划资金写入每个标的；同类型多个标的平均分配
+function distributePools(assets: AssetRow[], allocations: Record<AssetType, number>): AssetRow[] {
   const groups: Record<string, number[]> = {};
   assets.forEach((a, i) => {
     (groups[a.type] = groups[a.type] || []).push(i);
@@ -105,7 +104,8 @@ function distributePools(
 
   return assets.map((a) => {
     const idxs = groups[a.type];
-    const per = ((t * ((ratios[a.type] as number) || 0)) / 100) / idxs.length;
+    const total = allocations[a.type] || 0;
+    const per = idxs.length ? total / idxs.length : 0;
     return { ...a, pool: per > 0 ? Math.round(per * 100) / 100 : 0 };
   });
 }
@@ -137,10 +137,14 @@ export default function LadderReference() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const ratioSum = useMemo(
-    () => TYPES.reduce((s, t) => s + (inputs.ratios[t] || 0), 0),
-    [inputs.ratios],
+  const allocSum = useMemo(
+    () => TYPES.reduce((s, t) => s + (inputs.allocations[t] || 0), 0),
+    [inputs.allocations],
   );
+  const totalNum = useMemo(() => {
+    const n = parseFloat(inputs.totalCapital);
+    return isNaN(n) ? null : n;
+  }, [inputs.totalCapital]);
 
   const updateAsset = (id: string, patch: Partial<AssetRow>) => {
     setInputs((prev) => ({
@@ -158,39 +162,35 @@ export default function LadderReference() {
         }
         return { ...a, type, code: a.code || DEFAULT_CODE[type as InvestType] || '' };
       });
-      return { ...prev, assets: distributePools(mapped, prev.totalCapital, prev.ratios) };
+      return { ...prev, assets: distributePools(mapped, prev.allocations) };
     });
   };
 
   const removeAsset = (id: string) => {
-    setInputs((prev) => ({ ...prev, assets: prev.assets.filter((a) => a.id !== id) }));
+    setInputs((prev) => {
+      const assets = prev.assets.filter((a) => a.id !== id);
+      return { ...prev, assets: distributePools(assets, prev.allocations) };
+    });
   };
 
   const addAsset = () => {
     setInputs((prev) => ({
       ...prev,
-      assets: distributePools([...prev.assets, blankAsset('美股')], prev.totalCapital, prev.ratios),
+      assets: distributePools([...prev.assets, blankAsset('美股')], prev.allocations),
     }));
   };
 
   const fillSample = () => {
     setInputs(() => {
       const rows: AssetRow[] = SAMPLE_ASSETS.map((s) => ({ ...s, id: newId() }));
+      const allocations: Record<AssetType, number> = { 美股: 50, 红利: 20, 黄金: 15, [CASH]: 15 };
       return {
         totalCapital: '100',
-        ratios: { ...DEFAULT_RATIOS },
-        assets: distributePools(rows, '100', DEFAULT_RATIOS),
+        allocations,
+        assets: distributePools(rows, allocations),
       };
     });
     setResult(null);
-  };
-
-  const recalcRatio = () => {
-    setInputs((prev) => ({
-      ...prev,
-      assets: distributePools(prev.assets, prev.totalCapital, prev.ratios),
-    }));
-    setToast('已按当前比例重算规划资金');
   };
 
   const handleFetchQuotes = async () => {
@@ -238,25 +238,20 @@ export default function LadderReference() {
     setResult(computeLadder(isNaN(t) ? null : t, inputs.assets));
   };
 
-  const ratioHint = (() => {
-    const round1 = (v: number) => Math.round(v * 10) / 10;
-    if (Math.abs(ratioSum - 100) < 0.01) return { text: '已满配', tone: 'ok' };
-    if (ratioSum > 100) return { text: `超出 ${round1(ratioSum - 100)}%，规划会超过总资金`, tone: 'over' };
-    return { text: `还有 ${round1(100 - ratioSum)}% 未分配`, tone: '' };
-  })();
+  const allocOver = totalNum != null && allocSum > totalNum;
 
   return (
     <div className="space-y-6">
-      {/* 总资金与模块比例 */}
+      {/* 资金分布 */}
       <Card>
         <CardHeader>
-          <CardTitle>总资金与模块比例</CardTitle>
-          <CardDescription>金额请用同一单位（如都用「万元」），规划资金按比例自动算出</CardDescription>
+          <CardTitle>资金分布</CardTitle>
+          <CardDescription>金额请用同一单位（如都用「万元」），标的规划资金按各模块金额自动同步</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-[220px_1fr]">
             <div className="space-y-2">
-              <Label htmlFor="totalCapital">我有多少钱</Label>
+              <Label htmlFor="totalCapital">总金额</Label>
               <Input
                 id="totalCapital"
                 type="number"
@@ -264,18 +259,11 @@ export default function LadderReference() {
                 step="any"
                 placeholder="如 100（万元）"
                 value={inputs.totalCapital}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setInputs((prev) => ({
-                    ...prev,
-                    totalCapital: v,
-                    assets: distributePools(prev.assets, v, prev.ratios),
-                  }));
-                }}
+                onChange={(e) => setInputs((prev) => ({ ...prev, totalCapital: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
-              <Label>各模块资金比例（规划资金自动算出）</Label>
+              <Label>各模块资金</Label>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {TYPES.map((t) => (
                   <div key={t} className="flex items-center gap-2">
@@ -283,47 +271,31 @@ export default function LadderReference() {
                     <Input
                       type="number"
                       min="0"
-                      max="100"
-                      step="1"
+                      step="any"
+                      placeholder="0"
                       className="text-right"
-                      value={inputs.ratios[t] ?? 0}
+                      value={inputs.allocations[t] === 0 ? '' : inputs.allocations[t]}
                       onChange={(e) => {
                         const next = {
-                          ...inputs.ratios,
+                          ...inputs.allocations,
                           [t]: parseFloat(e.target.value) || 0,
                         };
                         setInputs((prev) => ({
                           ...prev,
-                          ratios: next,
-                          assets: distributePools(prev.assets, prev.totalCapital, next),
+                          allocations: next,
+                          assets: distributePools(prev.assets, next),
                         }));
                       }}
                     />
-                    <span className="text-xs text-slate-400">%</span>
                   </div>
                 ))}
               </div>
               <div className="flex items-center gap-3 pt-1 text-xs text-slate-500">
                 <span>
-                  合计{' '}
-                  <b
-                    className={
-                      ratioHint.tone === 'ok'
-                        ? 'text-emerald-600'
-                        : ratioHint.tone === 'over'
-                          ? 'text-red-600'
-                          : ''
-                    }
-                  >
-                    {Math.round(ratioSum * 10) / 10}%
-                  </b>
+                  合计 <b className={allocOver ? 'text-red-600' : ''}>{fmt(allocSum)}</b>
                 </span>
-                {ratioHint.text && (
-                  <span className={ratioHint.tone === 'over' ? 'text-red-600' : ''}>{ratioHint.text}</span>
-                )}
-                <Button type="button" variant="ghost" size="sm" onClick={recalcRatio}>
-                  按比例重算
-                </Button>
+                {totalNum != null && <span>总金额 {fmt(totalNum)}</span>}
+                {allocOver && <span className="font-semibold text-red-600">合计超过总金额</span>}
               </div>
             </div>
           </div>
@@ -410,7 +382,7 @@ export default function LadderReference() {
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="space-y-2">
-                  <Label>上次高点</Label>
+                  <Label>本轮高点</Label>
                   <Input
                     type="number"
                     min="0"
@@ -581,9 +553,9 @@ function AssetResultCard({ r }: { r: LadderAssetResult }) {
 
         {(H != null || L != null) && (
           <div className="mt-1 text-xs text-slate-500">
-            {H != null && <>上次高点 {fmt(H)}{asset.highDate ? `（${asset.highDate}）` : ''}</>}
+            {H != null && <>本轮高点 {fmt(H)}{asset.highDate ? `（${asset.highDate}）` : ''}</>}
             {H != null && L != null && ' ｜ '}
-            {L != null && <>历史低点 {fmt(L)}{asset.lowDate ? `（${asset.lowDate}）` : ''}</>}
+            {L != null && <>本轮低点 {fmt(L)}{asset.lowDate ? `（${asset.lowDate}）` : ''}</>}
           </div>
         )}
 
@@ -592,7 +564,7 @@ function AssetResultCard({ r }: { r: LadderAssetResult }) {
 
         {/* 区间位置 */}
         {rangePos == null ? (
-          <p className="mt-2 text-xs text-slate-400">未填「历史低点」或「当前价」，无法显示区间位置。</p>
+          <p className="mt-2 text-xs text-slate-400">未填「本轮低点」或「当前价」，无法显示区间位置。</p>
         ) : (
           <div className="mt-3 flex items-center gap-3 text-xs text-slate-600">
             <span className="whitespace-nowrap">区间位置</span>
