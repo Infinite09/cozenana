@@ -23,7 +23,8 @@ import ComparisonResultDisplay from '@/components/comparison-result';
 import ComparisonChart from '@/components/comparison-chart';
 import FundCompareForm from '@/components/fund-compare-form';
 import FundCompareChart from '@/components/fund-compare-chart';
-import PositionManager from '@/components/position-manager';
+import LadderReference from '@/components/ladder-reference';
+import TradeRecords from '@/components/trade-records';
 import OneTimeInvestmentForm from '@/components/one-time-investment-form';
 import OneTimeInvestmentResultDisplay, { OneTimeInvestmentResult } from '@/components/one-time-investment-result';
 import OneTimeInvestmentHistoryList from '@/components/one-time-investment-history-list';
@@ -197,12 +198,13 @@ export default function Home() {
 
         {/* 功能切换标签页 */}
         <Tabs defaultValue="calculator" className="space-y-6">
-          <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-5">
+          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-3 md:grid-cols-6">
             <TabsTrigger value="calculator">定投计算</TabsTrigger>
             <TabsTrigger value="one-time">收益计算</TabsTrigger>
             <TabsTrigger value="comparison">环比分析</TabsTrigger>
             <TabsTrigger value="fund-compare">基金对比</TabsTrigger>
-            <TabsTrigger value="position">持仓记录</TabsTrigger>
+            <TabsTrigger value="ladder">补仓/止盈参考</TabsTrigger>
+            <TabsTrigger value="trades">交易记录</TabsTrigger>
           </TabsList>
 
           {/* 定投计算页面 */}
@@ -652,9 +654,14 @@ export default function Home() {
             )}
           </TabsContent>
 
-          {/* 持仓记录页面 */}
-          <TabsContent value="position">
-            <PositionManager />
+          {/* 补仓/止盈参考页面 */}
+          <TabsContent value="ladder">
+            <LadderReference />
+          </TabsContent>
+
+          {/* 交易记录页面 */}
+          <TabsContent value="trades">
+            <TradeRecords />
           </TabsContent>
 
         </Tabs>
