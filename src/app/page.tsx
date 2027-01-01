@@ -23,6 +23,7 @@ import ComparisonResultDisplay from '@/components/comparison-result';
 import ComparisonChart from '@/components/comparison-chart';
 import FundCompareForm from '@/components/fund-compare-form';
 import FundCompareChart from '@/components/fund-compare-chart';
+import PositionTracking from '@/components/position-tracking';
 import OneTimeInvestmentForm from '@/components/one-time-investment-form';
 import OneTimeInvestmentResultDisplay, { OneTimeInvestmentResult } from '@/components/one-time-investment-result';
 import OneTimeInvestmentHistoryList from '@/components/one-time-investment-history-list';
@@ -196,11 +197,12 @@ export default function Home() {
 
         {/* 功能切换标签页 */}
         <Tabs defaultValue="calculator" className="space-y-6">
-          <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-4">
+          <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-5">
             <TabsTrigger value="calculator">定投计算</TabsTrigger>
             <TabsTrigger value="one-time">收益计算</TabsTrigger>
             <TabsTrigger value="comparison">环比分析</TabsTrigger>
             <TabsTrigger value="fund-compare">基金对比</TabsTrigger>
+            <TabsTrigger value="position">持仓记录</TabsTrigger>
           </TabsList>
 
           {/* 定投计算页面 */}
@@ -648,6 +650,11 @@ export default function Home() {
                 </CardContent>
               </Card>
             )}
+          </TabsContent>
+
+          {/* 持仓记录页面 */}
+          <TabsContent value="position">
+            <PositionTracking />
           </TabsContent>
 
         </Tabs>
