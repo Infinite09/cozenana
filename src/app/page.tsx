@@ -26,6 +26,8 @@ import FundCompareChart from '@/components/fund-compare-chart';
 import LadderReference from '@/components/ladder-reference';
 import HoldingsPanel from '@/components/holdings-panel';
 import TradeRecords from '@/components/trade-records';
+import LoginGate from '@/components/login-gate';
+import { getSession, refreshSession, signOut, type Session } from '@/lib/auth';
 import OneTimeInvestmentForm from '@/components/one-time-investment-form';
 import OneTimeInvestmentResultDisplay, { OneTimeInvestmentResult } from '@/components/one-time-investment-result';
 import OneTimeInvestmentHistoryList from '@/components/one-time-investment-history-list';
@@ -34,8 +36,6 @@ import {
   getHistory,
   deleteHistory,
   clearHistory,
-  formatFrequencyParams,
-  formatQueryTime,
   saveOneTimeInvestmentHistory,
   getOneTimeInvestmentHistory,
   deleteOneTimeInvestmentHistory,
@@ -68,6 +68,8 @@ function getFundStats(fund: FundCompareSeries) {
 }
 
 export default function Home() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<InvestmentCalculatorResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +87,19 @@ export default function Home() {
   const [oneTimeResult, setOneTimeResult] = useState<OneTimeInvestmentResult | null>(null);
   const [oneTimeError, setOneTimeError] = useState<string | null>(null);
   const [oneTimeHistoryList, setOneTimeHistoryList] = useState<OneTimeInvestmentHistory[]>([]);
+
+  // 检查登录状态
+  useEffect(() => {
+    (async () => {
+      const s = getSession();
+      if (s && s.expiresAt > Date.now()) {
+        setSession(s);
+      } else if (s) {
+        setSession(await refreshSession(s));
+      }
+      setAuthChecked(true);
+    })();
+  }, []);
 
   // 加载历史记录
   useEffect(() => {
@@ -184,17 +199,41 @@ export default function Home() {
     setOneTimeHistoryList([]);
   };
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
+        <div className="text-center text-slate-500">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
+          <p className="mt-2 text-sm">加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <LoginGate onSuccess={() => setSession(getSession())} />;
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
         {/* 页面标题 */}
-        <div className="text-center mb-8">
+        <div className="relative text-center mb-8">
           <h1 className="text-4xl font-bold text-slate-900 dark:text-slate-50 mb-2">
             轻算
           </h1>
           <p className="text-slate-600 dark:text-slate-400">
             轻量计算 · 结果本地保存
           </p>
+          <button
+            onClick={() => {
+              signOut();
+              setSession(null);
+            }}
+            className="absolute right-0 top-0 text-xs text-slate-500 underline hover:text-slate-700"
+          >
+            退出登录
+          </button>
         </div>
 
         {/* 功能切换标签页 */}
