@@ -101,13 +101,13 @@ export default function QuoteLookup() {
                 {!data.exact ? '，最近交易日' : ''}）
               </span>
               {vsHigh != null && (
-                <span className={vsHigh < 0 ? 'font-medium text-red-600' : 'font-medium text-emerald-600'}>
+                <span className={vsHigh >= 0 ? 'font-medium text-red-600' : 'font-medium text-emerald-600'}>
                   相对高点 {vsHigh >= 0 ? '+' : ''}
                   {vsHigh.toFixed(1)}%（{vsHigh >= 0 ? '涨' : '跌'}）
                 </span>
               )}
               {vsLow != null && (
-                <span className={vsLow < 0 ? 'font-medium text-red-600' : 'font-medium text-emerald-600'}>
+                <span className={vsLow >= 0 ? 'font-medium text-red-600' : 'font-medium text-emerald-600'}>
                   相对低点 {vsLow >= 0 ? '+' : ''}
                   {vsLow.toFixed(1)}%（{vsLow >= 0 ? '涨' : '跌'}）
                 </span>

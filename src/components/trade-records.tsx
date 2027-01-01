@@ -331,7 +331,7 @@ export default function TradeRecords() {
                         {r.name || ''}
                         <span className="text-slate-400">（{r.code || ''}）</span>
                       </TableCell>
-                      <TableCell className={isBuy ? 'text-emerald-600' : 'text-red-600'}>
+                      <TableCell className={isBuy ? 'text-red-600' : 'text-emerald-600'}>
                         {isBuy ? '加仓' : '减仓'}
                       </TableCell>
                       <TableCell className="text-right font-mono">{fmt(+r.price)}</TableCell>

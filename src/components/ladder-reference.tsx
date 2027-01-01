@@ -543,7 +543,7 @@ export default function LadderReference() {
                       {qHigh == null ? (
                         <span className="text-slate-400">需先填高点</span>
                       ) : (
-                        <b className={qHigh >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                        <b className={qHigh >= 0 ? 'text-red-600' : 'text-emerald-600'}>
                           {signedPct(qHigh)}（{qHigh >= 0 ? '涨' : '跌'}）
                         </b>
                       )}
@@ -553,7 +553,7 @@ export default function LadderReference() {
                       {qLow == null ? (
                         <span className="text-slate-400">需先填低点</span>
                       ) : (
-                        <b className={qLow >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                        <b className={qLow >= 0 ? 'text-red-600' : 'text-emerald-600'}>
                           {signedPct(qLow)}（{qLow >= 0 ? '涨' : '跌'}）
                         </b>
                       )}
