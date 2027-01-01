@@ -57,14 +57,22 @@ export default function HoldingsPanel() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const latest = records[0];
+  // 累计总持仓：把所有批次的产品按名称合并金额
+  const aggregated = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of records) {
+      for (const e of r.entries) {
+        map.set(e.name, (map.get(e.name) || 0) + e.amount);
+      }
+    }
+    return Array.from(map.entries()).map(([name, amount]) => ({ name, amount }));
+  }, [records]);
 
-  const total = useMemo(() => {
-    if (!latest) return 0;
-    return latest.entries.reduce((s, e) => s + (e.amount || 0), 0);
-  }, [latest]);
+  const total = useMemo(() => aggregated.reduce((s, e) => s + e.amount, 0), [aggregated]);
 
   const draftTotal = useMemo(() => draft.reduce((s, e) => s + e.amount, 0), [draft]);
+
+  const latestTime = records[0]?.time ?? null;
 
   const addEntry = () => {
     const n = name.trim();
@@ -99,7 +107,7 @@ export default function HoldingsPanel() {
     await insertHolding(rec);
     setRecords((prev) => [rec, ...prev]);
     setDraft([]);
-    setToast('已记录持仓');
+    setToast('已新增到总持仓');
   };
 
   const handleDelete = async (id: string) => {
@@ -111,37 +119,37 @@ export default function HoldingsPanel() {
     <Card>
       <CardHeader>
         <CardTitle>持仓</CardTitle>
-        <CardDescription>产品名称和金额你自己填，填完一键记时间</CardDescription>
+        <CardDescription>产品名称和金额你自己填，保存后自动累加进总持仓</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
           {/* 横向比例条 */}
           <div>
-            {latest ? (
+            {aggregated.length > 0 ? (
               <>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xs text-slate-400">总金额</span>
+                  <span className="text-xs text-slate-400">总金额（累计）</span>
                   <span className="text-2xl font-bold">{fmt(total)}</span>
                 </div>
                 <div className="mt-2 flex h-6 w-full overflow-hidden rounded-full bg-slate-100">
-                  {latest.entries
+                  {aggregated
                     .filter((e) => e.amount > 0)
                     .map((e, i) => {
                       const w = total > 0 ? (e.amount / total) * 100 : 0;
                       return (
                         <div
-                          key={i}
+                          key={e.name}
                           style={{ width: w + '%', backgroundColor: PALETTE[i % PALETTE.length] }}
                         />
                       );
                     })}
                 </div>
-                <p className="mt-2 text-xs text-slate-500">记录时间：{latest.time}</p>
+                {latestTime && <p className="mt-2 text-xs text-slate-500">最近更新：{latestTime}</p>}
                 <div className="mt-3 space-y-2 text-sm">
-                  {latest.entries.map((e, i) => {
+                  {aggregated.map((e, i) => {
                     const pct = total > 0 ? Math.round((e.amount / total) * 100) : 0;
                     return (
-                      <div key={i} className="flex items-center gap-2">
+                      <div key={e.name} className="flex items-center gap-2">
                         <span
                           className="inline-block h-3 w-3 shrink-0 rounded-full"
                           style={{ backgroundColor: PALETTE[i % PALETTE.length] }}
@@ -210,17 +218,17 @@ export default function HoldingsPanel() {
           </div>
         </div>
 
-        {/* 历史 */}
+        {/* 录入记录 */}
         {records.length > 0 && (
           <div className="space-y-2">
-            <p className="text-sm font-medium">历史持仓</p>
+            <p className="text-sm font-medium">录入记录</p>
             <div className="divide-y rounded-lg border">
               {records.map((r) => {
-                const t = r.entries.reduce((s, e) => s + (e.amount || 0), 0);
+                const sub = r.entries.reduce((s, e) => s + (e.amount || 0), 0);
                 return (
                   <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
                     <span className="text-slate-500">{r.time}</span>
-                    <span className="font-medium">总计 {fmt(t)}</span>
+                    <span className="font-medium">新增 {fmt(sub)}</span>
                     <span className="text-xs text-slate-400">
                       {r.entries.map((e) => `${e.name} ${fmt(e.amount)}`).join(' ｜ ')}
                     </span>
