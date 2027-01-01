@@ -100,6 +100,9 @@ export interface InvestmentHistory {
 // 环比计算类型
 export type ComparisonType = 'weekly' | 'monthly' | 'yearly';
 
+// 环比分析的投入方式：每日定投 或 每期一次性投入
+export type ComparisonInvestmentMode = 'recurring' | 'lumpSum';
+
 // 双基金净值对比请求参数
 export interface FundCompareRequest {
   codes: [string, string]; // 两个基金代码
@@ -128,8 +131,9 @@ export interface ComparisonCalculatorRequest {
   frequency: InvestmentFrequency; // 定投频率（固定为 daily）
   startDate: string; // 开始日期 YYYY-MM-DD
   endDate: string; // 结束日期 YYYY-MM-DD
-  amount: number; // 每期投入金额
+  amount: number; // 每期投入金额（一次性模式下为每期期初投入金额）
   comparisonType: ComparisonType; // 环比类型：weekly 或 monthly
+  investmentMode?: ComparisonInvestmentMode; // 投入方式，默认 recurring（每日定投）
   weekday?: Weekday; // 每周定投的星期几（仅当 frequency 为 weekly 时有效）
   monthDay?: MonthDay; // 每月定投的日期（仅当 frequency 为 monthly 时有效）
 }
@@ -140,6 +144,7 @@ export interface ComparisonResult {
   code: string; // 基金代码
   dataSource: DataSource; // 数据源
   frequency: InvestmentFrequency; // 定投方式
+  investmentMode: ComparisonInvestmentMode; // 投入方式
   startDate: string; // 整体开始日期
   endDate: string; // 整体结束日期
   amount: number; // 每期金额
@@ -153,6 +158,7 @@ export interface ComparisonPeriodResult {
   code: string; // 基金代码
   dataSource: DataSource; // 数据源
   frequency: InvestmentFrequency; // 定投方式
+  investmentMode: ComparisonInvestmentMode; // 投入方式
   periodStartDate: string; // 本周期开始日期
   periodEndDate: string; // 本周期结束日期
   amount: number; // 每期金额

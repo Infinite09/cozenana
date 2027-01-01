@@ -7,6 +7,7 @@ import {
   NavDataPoint,
 } from './investment-types';
 import { calculateInvestment } from './investment-calculator';
+import { calculateLumpSumInvestment } from './one-time-calculator';
 
 /**
  * 将时间范围按照指定的周期类型划分为多个时间段
@@ -94,27 +95,61 @@ export function calculateComparisonInvestment(
   fundName?: string
 ): ComparisonResult {
   const { code, dataSource, frequency, weekday, monthDay, startDate, endDate, amount, comparisonType } = request;
+  const investmentMode = request.investmentMode ?? 'recurring';
 
   // 将时间范围按照周期类型划分
   const timePeriods = divideTimeRange(startDate, endDate, comparisonType);
 
-  // 对每个时间段分别计算定投收益
+  // 对每个时间段分别计算收益
   const periods: ComparisonPeriodResult[] = [];
 
   for (const period of timePeriods) {
-    // 构建单个周期的计算请求
-    const periodRequest: InvestmentCalculatorRequest = {
-      code,
-      dataSource,
-      frequency,
-      weekday,
-      monthDay,
-      startDate: period.startDate,
-      endDate: period.endDate,
-      amount,
-    };
-
     try {
+      // 一次性投入：每期期初买入一笔，持有到该期结束
+      if (investmentMode === 'lumpSum') {
+        const lumpSum = calculateLumpSumInvestment(
+          {
+            code,
+            dataSource,
+            startDate: period.startDate,
+            endDate: period.endDate,
+            amount,
+          },
+          navData,
+          fundName
+        );
+
+        periods.push({
+          fundName: lumpSum.fundName,
+          code,
+          dataSource,
+          frequency,
+          investmentMode,
+          periodStartDate: period.startDate,
+          periodEndDate: period.endDate,
+          amount,
+          totalPrincipal: lumpSum.amount,
+          totalProfit: lumpSum.profit,
+          profitRate: lumpSum.profitRate,
+          annualizedReturn: lumpSum.annualizedReturn,
+          investmentCount: 1,
+          investmentDuration: lumpSum.investmentDays + 1,
+        });
+        continue;
+      }
+
+      // 构建单个周期的计算请求
+      const periodRequest: InvestmentCalculatorRequest = {
+        code,
+        dataSource,
+        frequency,
+        weekday,
+        monthDay,
+        startDate: period.startDate,
+        endDate: period.endDate,
+        amount,
+      };
+
       // 计算该周期的定投收益
       const result: InvestmentCalculatorResult = calculateInvestment(periodRequest, navData, fundName);
 
@@ -124,6 +159,7 @@ export function calculateComparisonInvestment(
         code,
         dataSource,
         frequency,
+        investmentMode,
         periodStartDate: period.startDate,
         periodEndDate: period.endDate,
         amount,
@@ -147,6 +183,7 @@ export function calculateComparisonInvestment(
     code,
     dataSource,
     frequency,
+    investmentMode,
     startDate,
     endDate,
     amount,

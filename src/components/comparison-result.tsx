@@ -32,7 +32,7 @@ export default function ComparisonResultDisplay({ result }: ComparisonResultProp
     csvContent += `基金代码,${result.code}\n`;
     csvContent += `数据源,${result.dataSource === 'secondary' ? '二级市场交易价格' : '一级市场净值'}\n`;
     csvContent += `环比类型,${comparisonTypeName}\n`;
-    csvContent += `定投方式,每日定投\n`;
+    csvContent += `投入方式,${result.investmentMode === 'lumpSum' ? '一次性投入' : '每日定投'}\n`;
     csvContent += `时间范围,${result.startDate} 至 ${result.endDate}\n`;
     csvContent += `每期金额,¥${result.amount}\n`;
     csvContent += '\n';
@@ -129,9 +129,9 @@ export default function ComparisonResultDisplay({ result }: ComparisonResultProp
           </div>
         </div>
         <div className="text-sm text-slate-600 dark:text-slate-400">
-          <p>定投方式: 每日定投</p>
+          <p>投入方式: {result.investmentMode === 'lumpSum' ? '一次性投入' : '每日定投'}</p>
           <p>时间范围: {result.startDate} 至 {result.endDate}</p>
-          <p>每期金额: ¥{result.amount}</p>
+          <p>{result.investmentMode === 'lumpSum' ? '每期期初金额' : '每期金额'}: ¥{result.amount}</p>
         </div>
         {!isExpanded && (
           <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">

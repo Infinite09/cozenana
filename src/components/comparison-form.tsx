@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ComparisonCalculatorRequest, ComparisonType, DataSource } from '@/lib/investment-types';
+import { ComparisonCalculatorRequest, ComparisonInvestmentMode, ComparisonType, DataSource } from '@/lib/investment-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +21,7 @@ interface ComparisonFormProps {
 export default function ComparisonForm({ onCalculate, loading }: ComparisonFormProps) {
   const [code, setCode] = useState('');
   const [dataSource, setDataSource] = useState<DataSource>('primary');
+  const [investmentMode, setInvestmentMode] = useState<ComparisonInvestmentMode>('recurring');
   const [comparisonType, setComparisonType] = useState<ComparisonType>('monthly');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -53,6 +54,7 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
       code,
       dataSource,
       frequency: 'daily', // 环比计算固定使用每日定投
+      investmentMode,
       startDate,
       endDate,
       amount: parseFloat(amount),
@@ -61,6 +63,9 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
 
     onCalculate(request);
   };
+
+  // 收益口径文案随投入方式变化
+  const profitLabel = investmentMode === 'lumpSum' ? '收益' : '定投收益';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -117,6 +122,40 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
         </p>
       </div>
 
+      {/* 投入方式选择 */}
+      <div className="space-y-2">
+        <Label htmlFor="investmentMode">
+          投入方式 <span className="text-red-500">*</span>
+        </Label>
+        <Select
+          value={investmentMode}
+          onValueChange={(value: ComparisonInvestmentMode) => setInvestmentMode(value)}
+        >
+          <SelectTrigger id="investmentMode">
+            <SelectValue placeholder="选择投入方式" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="recurring">
+              <div className="flex flex-col">
+                <span>每日定投</span>
+                <span className="text-xs text-slate-500">每个交易日投入一笔，摊平成本</span>
+              </div>
+            </SelectItem>
+            <SelectItem value="lumpSum">
+              <div className="flex flex-col">
+                <span>一次性投入</span>
+                <span className="text-xs text-slate-500">每期期初买入一笔，持有到该期结束</span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          {investmentMode === 'recurring'
+            ? '每个周期内按交易日逐日买入，比较各周期的定投收益。'
+            : '每个周期在期初一次性买入并持有到该期结束，比较不同时点入场的收益差异。'}
+        </p>
+      </div>
+
       {/* 环比类型 */}
       <div className="space-y-2">
         <Label htmlFor="comparisonType">
@@ -134,10 +173,10 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
         </Select>
         <p className="text-xs text-slate-600 dark:text-slate-400">
           {comparisonType === 'weekly'
-            ? '将时间范围按周划分，计算每周的定投收益'
+            ? `将时间范围按周划分，计算每周的${profitLabel}`
             : comparisonType === 'monthly'
-            ? '将时间范围按月划分，计算每月的定投收益'
-            : '将时间范围按自然年划分，计算每年的定投收益'}
+            ? `将时间范围按月划分，计算每月的${profitLabel}`
+            : `将时间范围按自然年划分，计算每年的${profitLabel}`}
         </p>
       </div>
 
@@ -172,7 +211,8 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
       {/* 每期投入金额 */}
       <div className="space-y-2">
         <Label htmlFor="amount">
-          每期投入金额（元） <span className="text-red-500">*</span>
+          {investmentMode === 'lumpSum' ? '每期期初投入金额（元）' : '每期投入金额（元）'}{' '}
+          <span className="text-red-500">*</span>
         </Label>
         <Input
           id="amount"
@@ -185,7 +225,9 @@ export default function ComparisonForm({ onCalculate, loading }: ComparisonFormP
           required
         />
         <p className="text-xs text-slate-600 dark:text-slate-400">
-          环比计算采用每日定投方式，每个交易日都会投入该金额
+          {investmentMode === 'lumpSum'
+            ? '每个周期在期初投入该金额，持有到该周期结束，各周期独立结算'
+            : '环比计算采用每日定投方式，每个交易日都会投入该金额'}
         </p>
       </div>
 
