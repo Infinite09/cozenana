@@ -211,7 +211,7 @@ export default function Home() {
                 <CardHeader>
                   <CardTitle>投资参数</CardTitle>
                   <CardDescription>
-                    同一只基金分多期买入，算累计投入、期末市值与年化收益（主要可计算二级市场的每日溢价）
+                    同一只基金分多期买入，算累计投入、期末市值与年化收益（可选二级市场数据，查看每日溢价率）
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -422,7 +422,7 @@ export default function Home() {
                 <CardHeader>
                   <CardTitle>环比分析参数</CardTitle>
                   <CardDescription>
-                    同一只基金切成多段，可计算一只基金的每年度收益率/每月度收益率（只要使用一次性投入功能）
+                    同一只基金切成多段，选一次性投入即可算出每年度/每月度收益率
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
