@@ -253,7 +253,7 @@ export default function HoldingsPanel() {
             <div className="space-y-2">
               <p className="text-sm font-medium">产品</p>
               <div className="divide-y rounded-lg border">
-                {products.map((p) => {
+                {products.map((p, i) => {
                   const isOpen = expanded === p.name;
                   return (
                     <div key={p.name}>
@@ -265,6 +265,7 @@ export default function HoldingsPanel() {
                           setUpdateAmount('');
                         }}
                       >
+                        <span className="w-6 shrink-0 text-right text-xs text-slate-400">{i + 1}</span>
                         <span className="font-medium text-slate-700">{p.name}</span>
                         <span className="ml-auto font-medium">{fmt(p.latestAmount)}</span>
                         <span className="w-32 text-right text-xs text-slate-400">{p.latestTime}</span>

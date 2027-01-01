@@ -24,6 +24,7 @@ import ComparisonChart from '@/components/comparison-chart';
 import FundCompareForm from '@/components/fund-compare-form';
 import FundCompareChart from '@/components/fund-compare-chart';
 import LadderReference from '@/components/ladder-reference';
+import HoldingsPanel from '@/components/holdings-panel';
 import TradeRecords from '@/components/trade-records';
 import OneTimeInvestmentForm from '@/components/one-time-investment-form';
 import OneTimeInvestmentResultDisplay, { OneTimeInvestmentResult } from '@/components/one-time-investment-result';
@@ -198,12 +199,13 @@ export default function Home() {
 
         {/* 功能切换标签页 */}
         <Tabs defaultValue="calculator" className="space-y-6">
-          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-3 md:grid-cols-6">
+          <TabsList className="grid w-full max-w-5xl mx-auto grid-cols-3 lg:grid-cols-7">
             <TabsTrigger value="calculator">定投计算</TabsTrigger>
             <TabsTrigger value="one-time">收益计算</TabsTrigger>
             <TabsTrigger value="comparison">环比分析</TabsTrigger>
             <TabsTrigger value="fund-compare">基金对比</TabsTrigger>
             <TabsTrigger value="ladder">补仓/止盈参考</TabsTrigger>
+            <TabsTrigger value="holdings">持仓</TabsTrigger>
             <TabsTrigger value="trades">交易记录</TabsTrigger>
           </TabsList>
 
@@ -657,6 +659,11 @@ export default function Home() {
           {/* 补仓/止盈参考页面 */}
           <TabsContent value="ladder">
             <LadderReference />
+          </TabsContent>
+
+          {/* 持仓页面 */}
+          <TabsContent value="holdings">
+            <HoldingsPanel />
           </TabsContent>
 
           {/* 交易记录页面 */}
