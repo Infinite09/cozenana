@@ -26,6 +26,7 @@ import FundCompareChart from '@/components/fund-compare-chart';
 import LadderReference from '@/components/ladder-reference';
 import HoldingsPanel from '@/components/holdings-panel';
 import TradeRecords from '@/components/trade-records';
+import InvestmentNotes from '@/components/investment-notes';
 import LoginGate from '@/components/login-gate';
 import { getSession, refreshSession, signOut, type Session } from '@/lib/auth';
 import OneTimeInvestmentForm from '@/components/one-time-investment-form';
@@ -75,6 +76,7 @@ const FEATURES = [
   { value: 'ladder', label: '补仓/止盈参考', desc: '宽基补仓止盈阶梯' },
   { value: 'holdings', label: '持仓', desc: '持仓分布与金额变化' },
   { value: 'trades', label: '交易记录', desc: '调仓流水与行情参考' },
+  { value: 'notes', label: '投资笔记', desc: '投资随笔与投资原则' },
 ] as const;
 
 export default function Home() {
@@ -748,6 +750,11 @@ export default function Home() {
           {/* 交易记录页面 */}
           <TabsContent value="trades">
             <TradeRecords />
+          </TabsContent>
+
+          {/* 投资笔记页面 */}
+          <TabsContent value="notes">
+            <InvestmentNotes />
           </TabsContent>
 
             </Tabs>
