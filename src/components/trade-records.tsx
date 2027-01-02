@@ -266,27 +266,21 @@ export default function TradeRecords() {
             </div>
             <div className="space-y-2">
               <Label>代码</Label>
+              <Input placeholder="QQQ" value={code} onChange={(e) => setCode(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>名称</Label>
               <Input
-                list="trade-code-options"
-                placeholder="QQQ"
-                value={code}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setCode(v);
-                  if (holdingNames.includes(v.trim()) && !name.trim()) {
-                    setName(v.trim());
-                  }
-                }}
+                list="trade-name-options"
+                placeholder="纳指ETF"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
-              <datalist id="trade-code-options">
+              <datalist id="trade-name-options">
                 {holdingNames.map((n) => (
                   <option key={n} value={n} />
                 ))}
               </datalist>
-            </div>
-            <div className="space-y-2">
-              <Label>名称</Label>
-              <Input placeholder="纳指ETF" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label>类型</Label>

@@ -23,7 +23,7 @@ interface LookupData {
 }
 
 export default function QuoteLookup() {
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('QQQ');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
