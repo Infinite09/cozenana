@@ -52,6 +52,8 @@ export default function TradeRecords() {
   const [tier, setTier] = useState('');
   const [note, setNote] = useState('');
   const [toast, setToast] = useState('');
+  const [selected, setSelected] = useState<Set<string | number>>(new Set());
+  const [editingId, setEditingId] = useState<string | number | null>(null);
 
   useEffect(() => {
     setTradeDate(new Date().toISOString().split('T')[0]);
@@ -110,6 +112,7 @@ export default function TradeRecords() {
       return;
     }
 
+    const wasEditing = editingId != null;
     setLoading(true);
     try {
       await insertTrade({
@@ -123,12 +126,21 @@ export default function TradeRecords() {
         tier: tier.trim() || undefined,
         note: note.trim() || undefined,
       });
-      await load();
+      if (wasEditing) {
+        await deleteTrade(editingId as string | number);
+      }
+      setEditingId(null);
+      setSelected(new Set());
       setPrice('');
       setAmount('');
       setTier('');
       setNote('');
-      setToast('已保存');
+      if (wasEditing) {
+        setCode('');
+        setName('');
+      }
+      await load();
+      setToast(wasEditing ? '已保存修改' : '已保存');
     } catch {
       setToast('保存失败');
     } finally {
@@ -136,15 +148,67 @@ export default function TradeRecords() {
     }
   };
 
-  const handleDelete = async (id: number | string) => {
-    if (!window.confirm('删除这条交易记录？')) return;
+  const toggleSelect = (id: number | string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const allSelected = rows.length > 0 && selected.size === rows.length;
+
+  const toggleAll = () => {
+    if (allSelected) setSelected(new Set());
+    else setSelected(new Set(rows.map((r) => r.id)));
+  };
+
+  const handleBatchDelete = async () => {
+    if (!selected.size) return;
+    if (!window.confirm(`删除选中的 ${selected.size} 条记录？此操作不可恢复。`)) return;
+    setLoading(true);
     try {
-      await deleteTrade(id);
+      for (const id of Array.from(selected)) {
+        await deleteTrade(id);
+      }
+      setSelected(new Set());
       await load();
       setToast('已删除');
     } catch {
       setToast('删除失败');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleEdit = () => {
+    if (selected.size !== 1) return;
+    const id = Array.from(selected)[0];
+    const r = rows.find((x) => String(x.id) === String(id));
+    if (!r) return;
+    setTradeDate(r.trade_date);
+    setCode(r.code);
+    setName(r.name);
+    setCategory(r.category);
+    setSide(r.side);
+    setPrice(String(r.price));
+    setAmount(String(r.amount));
+    setTier(r.tier || '');
+    setNote(r.note || '');
+    setEditingId(id);
+    setToast('已载入，修改后点「保存修改」');
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setSelected(new Set());
+    setCode('');
+    setName('');
+    setPrice('');
+    setAmount('');
+    setTier('');
+    setNote('');
   };
 
   const handleExport = async () => {
@@ -179,8 +243,10 @@ export default function TradeRecords() {
       {/* 记一笔 */}
       <Card>
         <CardHeader>
-          <CardTitle>记一笔</CardTitle>
-          <CardDescription>记录每次调仓信息，云端同步（Supabase）</CardDescription>
+          <CardTitle>{editingId != null ? '编辑记录' : '记一笔'}</CardTitle>
+          <CardDescription>
+            {editingId != null ? '修改后点「保存修改」，将替换原记录' : '记录每次调仓信息，云端同步（Supabase）'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
@@ -256,9 +322,14 @@ export default function TradeRecords() {
               <Label>备注</Label>
               <Input placeholder="当时的想法" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
-            <div className="flex items-end">
-              <Button className="w-full" onClick={handleSave} disabled={loading}>
-                保存记录
+            <div className="flex items-end gap-2">
+              {editingId != null && (
+                <Button variant="outline" className="flex-1" onClick={cancelEdit}>
+                  取消
+                </Button>
+              )}
+              <Button className="flex-1" onClick={handleSave} disabled={loading}>
+                {editingId != null ? '保存修改' : '保存记录'}
               </Button>
             </div>
           </div>
@@ -303,6 +374,27 @@ export default function TradeRecords() {
             </span>
           </div>
 
+          {rows.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+              <label className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-teal-600"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                />
+                全选
+              </label>
+              <span className="text-slate-400">已选 {selected.size} 条</span>
+              <Button variant="outline" size="sm" onClick={handleEdit} disabled={selected.size !== 1}>
+                编辑
+              </Button>
+              <Button variant="outline" size="sm" className="text-red-600" onClick={handleBatchDelete} disabled={selected.size === 0}>
+                删除
+              </Button>
+            </div>
+          )}
+
           {!rows.length ? (
             <p className="py-12 text-center text-sm text-slate-400">
               还没有交易记录。上面填一笔保存后会出现在这里。
@@ -316,21 +408,24 @@ export default function TradeRecords() {
                   return (
                     <div key={String(r.id)} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 p-4">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-slate-800 dark:text-slate-100">
-                            {r.name || ''}
-                            <span className="text-slate-400">（{r.code || ''}）</span>
+                        <div className="flex min-w-0 items-start gap-2">
+                          <input
+                            type="checkbox"
+                            className="mt-1 h-4 w-4 accent-teal-600"
+                            checked={selected.has(r.id)}
+                            onChange={() => toggleSelect(r.id)}
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-800 dark:text-slate-100">
+                              {r.name || ''}
+                              <span className="text-slate-400">（{r.code || ''}）</span>
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-500">{r.trade_date || ''}</div>
                           </div>
-                          <div className="mt-0.5 text-xs text-slate-500">{r.trade_date || ''}</div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className={`text-sm font-medium ${isBuy ? 'text-red-600' : 'text-emerald-600'}`}>
-                            {isBuy ? '加仓' : '减仓'}
-                          </span>
-                          <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(r.id)}>
-                            删除
-                          </Button>
-                        </div>
+                        <span className={`shrink-0 text-sm font-medium ${isBuy ? 'text-red-600' : 'text-emerald-600'}`}>
+                          {isBuy ? '加仓' : '减仓'}
+                        </span>
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <div>
@@ -360,6 +455,7 @@ export default function TradeRecords() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10">选择</TableHead>
                       <TableHead>日期</TableHead>
                       <TableHead>标的</TableHead>
                       <TableHead>方向</TableHead>
@@ -367,7 +463,6 @@ export default function TradeRecords() {
                       <TableHead className="text-right">金额</TableHead>
                       <TableHead>档位</TableHead>
                       <TableHead>备注</TableHead>
-                      <TableHead className="text-right">操作</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -375,6 +470,14 @@ export default function TradeRecords() {
                       const isBuy = r.side === 'buy';
                       return (
                         <TableRow key={String(r.id)}>
+                          <TableCell>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 accent-teal-600"
+                              checked={selected.has(r.id)}
+                              onChange={() => toggleSelect(r.id)}
+                            />
+                          </TableCell>
                           <TableCell>{r.trade_date || ''}</TableCell>
                           <TableCell>
                             {r.name || ''}
@@ -387,11 +490,6 @@ export default function TradeRecords() {
                           <TableCell className="text-right font-mono">{fmt(+r.amount)}</TableCell>
                           <TableCell>{r.tier || '—'}</TableCell>
                           <TableCell>{r.note || ''}</TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(r.id)}>
-                              删除
-                            </Button>
-                          </TableCell>
                         </TableRow>
                       );
                     })}
