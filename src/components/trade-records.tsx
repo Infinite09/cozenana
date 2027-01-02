@@ -308,46 +308,97 @@ export default function TradeRecords() {
               还没有交易记录。上面填一笔保存后会出现在这里。
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>日期</TableHead>
-                  <TableHead>标的</TableHead>
-                  <TableHead>方向</TableHead>
-                  <TableHead className="text-right">成交价</TableHead>
-                  <TableHead className="text-right">金额</TableHead>
-                  <TableHead>档位</TableHead>
-                  <TableHead>备注</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* 手机端卡片列表 */}
+              <div className="md:hidden space-y-3">
                 {rows.map((r) => {
                   const isBuy = r.side === 'buy';
                   return (
-                    <TableRow key={String(r.id)}>
-                      <TableCell>{r.trade_date || ''}</TableCell>
-                      <TableCell>
-                        {r.name || ''}
-                        <span className="text-slate-400">（{r.code || ''}）</span>
-                      </TableCell>
-                      <TableCell className={isBuy ? 'text-red-600' : 'text-emerald-600'}>
-                        {isBuy ? '加仓' : '减仓'}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">{fmt(+r.price)}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(+r.amount)}</TableCell>
-                      <TableCell>{r.tier || '—'}</TableCell>
-                      <TableCell>{r.note || ''}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(r.id)}>
-                          删除
-                        </Button>
-                      </TableCell>
-                    </TableRow>
+                    <div key={String(r.id)} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-800 dark:text-slate-100">
+                            {r.name || ''}
+                            <span className="text-slate-400">（{r.code || ''}）</span>
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-500">{r.trade_date || ''}</div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className={`text-sm font-medium ${isBuy ? 'text-red-600' : 'text-emerald-600'}`}>
+                            {isBuy ? '加仓' : '减仓'}
+                          </span>
+                          <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(r.id)}>
+                            删除
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                        <div>
+                          <div className="text-xs text-slate-400">成交价</div>
+                          <div className="font-mono">{fmt(+r.price)}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-400">金额</div>
+                          <div className="font-mono">{fmt(+r.amount)}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-400">档位</div>
+                          <div>{r.tier || '—'}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-400">备注</div>
+                          <div className="break-words">{r.note || '—'}</div>
+                        </div>
+                      </div>
+                    </div>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* 桌面端表格 */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>日期</TableHead>
+                      <TableHead>标的</TableHead>
+                      <TableHead>方向</TableHead>
+                      <TableHead className="text-right">成交价</TableHead>
+                      <TableHead className="text-right">金额</TableHead>
+                      <TableHead>档位</TableHead>
+                      <TableHead>备注</TableHead>
+                      <TableHead className="text-right">操作</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => {
+                      const isBuy = r.side === 'buy';
+                      return (
+                        <TableRow key={String(r.id)}>
+                          <TableCell>{r.trade_date || ''}</TableCell>
+                          <TableCell>
+                            {r.name || ''}
+                            <span className="text-slate-400">（{r.code || ''}）</span>
+                          </TableCell>
+                          <TableCell className={isBuy ? 'text-red-600' : 'text-emerald-600'}>
+                            {isBuy ? '加仓' : '减仓'}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{fmt(+r.price)}</TableCell>
+                          <TableCell className="text-right font-mono">{fmt(+r.amount)}</TableCell>
+                          <TableCell>{r.tier || '—'}</TableCell>
+                          <TableCell>{r.note || ''}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(r.id)}>
+                              删除
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
