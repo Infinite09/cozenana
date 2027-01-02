@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import QuoteLookup from '@/components/quote-lookup';
+import TradeAnalysis from '@/components/trade-analysis';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,6 +58,7 @@ export default function TradeRecords() {
   const [toast, setToast] = useState('');
   const [selected, setSelected] = useState<Set<string | number>>(new Set());
   const [editingId, setEditingId] = useState<string | number | null>(null);
+  const [view, setView] = useState<'list' | 'analysis'>('list');
 
   useEffect(() => {
     setTradeDate(new Date().toISOString().split('T')[0]);
@@ -251,6 +253,19 @@ export default function TradeRecords() {
     await exportCsv('交易流水_' + stamp + '.csv', csv);
   };
 
+  if (view === 'analysis') {
+    return (
+      <div className="space-y-6">
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setView('list')}>
+            ← 返回交易记录
+          </Button>
+        </div>
+        <TradeAnalysis rows={rows.filter((r) => selected.has(r.id))} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* 行情参考 */}
@@ -425,6 +440,9 @@ export default function TradeRecords() {
               <span className="text-slate-400">已选 {selected.size} 条</span>
               <Button variant="outline" size="sm" onClick={handleEdit} disabled={selected.size !== 1}>
                 编辑
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setView('analysis')} disabled={selected.size === 0}>
+                分析
               </Button>
               <Button variant="outline" size="sm" className="text-red-600" onClick={handleBatchDelete} disabled={selected.size === 0}>
                 删除
