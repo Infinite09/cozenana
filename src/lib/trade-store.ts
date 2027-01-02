@@ -15,6 +15,7 @@ export interface Trade {
   price: number;
   amount: number;
   tier?: string;
+  rise_from_low?: string;
   note?: string;
   created_at?: string;
 }
@@ -28,6 +29,7 @@ export interface TradeInput {
   price: number;
   amount: number;
   tier?: string;
+  rise_from_low?: string;
   note?: string;
 }
 

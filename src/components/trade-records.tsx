@@ -52,6 +52,7 @@ export default function TradeRecords() {
   const [price, setPrice] = useState('');
   const [amount, setAmount] = useState('');
   const [tier, setTier] = useState('');
+  const [riseFromLow, setRiseFromLow] = useState('');
   const [note, setNote] = useState('');
   const [toast, setToast] = useState('');
   const [selected, setSelected] = useState<Set<string | number>>(new Set());
@@ -134,6 +135,7 @@ export default function TradeRecords() {
         price: p,
         amount: a,
         tier: tier.trim() || undefined,
+        rise_from_low: riseFromLow.trim() || undefined,
         note: note.trim() || undefined,
       });
       if (wasEditing) {
@@ -144,6 +146,7 @@ export default function TradeRecords() {
       setPrice('');
       setAmount('');
       setTier('');
+      setRiseFromLow('');
       setNote('');
       if (wasEditing) {
         setCode('');
@@ -205,6 +208,7 @@ export default function TradeRecords() {
     setPrice(String(r.price));
     setAmount(String(r.amount));
     setTier(r.tier || '');
+    setRiseFromLow(r.rise_from_low || '');
     setNote(r.note || '');
     setEditingId(id);
     setToast('已载入，修改后点「保存修改」');
@@ -218,6 +222,7 @@ export default function TradeRecords() {
     setPrice('');
     setAmount('');
     setTier('');
+    setRiseFromLow('');
     setNote('');
   };
 
@@ -226,7 +231,7 @@ export default function TradeRecords() {
       setToast('没有可导出的记录');
       return;
     }
-    const head = ['日期', '代码', '名称', '类型', '方向', '成交价', '金额', '档位', '备注'];
+    const head = ['日期', '代码', '名称', '类型', '方向', '成交价', '金额', '距高点', '距低点', '备注'];
     const body = rows.map((r) => [
       r.trade_date,
       r.code,
@@ -236,6 +241,7 @@ export default function TradeRecords() {
       r.price,
       r.amount,
       r.tier || '',
+      r.rise_from_low || '',
       r.note || '',
     ]);
     const csv = [head, ...body]
@@ -248,7 +254,14 @@ export default function TradeRecords() {
   return (
     <div className="space-y-6">
       {/* 行情参考 */}
-      <QuoteLookup onHighDrop={(pct) => setTier((pct >= 0 ? '+' : '') + pct.toFixed(1) + '%')} />
+      <QuoteLookup
+        onResult={({ vsHighPct, vsLowPct }) => {
+          setTier((vsHighPct >= 0 ? '+' : '') + vsHighPct.toFixed(1) + '%');
+          if (vsLowPct != null) {
+            setRiseFromLow((vsLowPct >= 0 ? '+' : '') + vsLowPct.toFixed(1) + '%');
+          }
+        }}
+      />
 
       {/* 记一笔 */}
       <Card>
@@ -322,7 +335,7 @@ export default function TradeRecords() {
             </div>
           </div>
 
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="space-y-2">
               <Label>金额</Label>
               <Input
@@ -335,8 +348,12 @@ export default function TradeRecords() {
               />
             </div>
             <div className="space-y-2">
-              <Label>触发档位</Label>
-              <Input placeholder="如 -15% 补仓档" value={tier} onChange={(e) => setTier(e.target.value)} />
+              <Label>距高点跌幅</Label>
+              <Input placeholder="如 -15%" value={tier} onChange={(e) => setTier(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>距低点涨幅</Label>
+              <Input placeholder="如 +20%" value={riseFromLow} onChange={(e) => setRiseFromLow(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label>备注</Label>
@@ -457,8 +474,12 @@ export default function TradeRecords() {
                           <div className="font-mono">{fmt(+r.amount)}</div>
                         </div>
                         <div>
-                          <div className="text-xs text-slate-400">档位</div>
+                          <div className="text-xs text-slate-400">距高点</div>
                           <div>{r.tier || '—'}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-400">距低点</div>
+                          <div>{r.rise_from_low || '—'}</div>
                         </div>
                         <div>
                           <div className="text-xs text-slate-400">备注</div>
@@ -481,7 +502,7 @@ export default function TradeRecords() {
                       <TableHead>方向</TableHead>
                       <TableHead className="text-right">成交价</TableHead>
                       <TableHead className="text-right">金额</TableHead>
-                      <TableHead>档位</TableHead>
+                      <TableHead>距高 / 距低</TableHead>
                       <TableHead>备注</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -508,7 +529,10 @@ export default function TradeRecords() {
                           </TableCell>
                           <TableCell className="text-right font-mono">{fmt(+r.price)}</TableCell>
                           <TableCell className="text-right font-mono">{fmt(+r.amount)}</TableCell>
-                          <TableCell>{r.tier || '—'}</TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <div>{r.tier ? `高 ${r.tier}` : '—'}</div>
+                            <div>{r.rise_from_low ? `低 ${r.rise_from_low}` : ''}</div>
+                          </TableCell>
                           <TableCell>{r.note || ''}</TableCell>
                         </TableRow>
                       );

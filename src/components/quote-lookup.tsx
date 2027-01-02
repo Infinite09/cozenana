@@ -22,7 +22,7 @@ interface LookupData {
   exact: boolean;
 }
 
-export default function QuoteLookup({ onHighDrop }: { onHighDrop?: (vsHighPct: number) => void }) {
+export default function QuoteLookup({ onResult }: { onResult?: (r: { vsHighPct: number; vsLowPct: number | null }) => void }) {
   const [code, setCode] = useState('QQQ');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
@@ -52,7 +52,10 @@ export default function QuoteLookup({ onHighDrop }: { onHighDrop?: (vsHighPct: n
         priceDate: c.date,
         exact: c.exact,
       });
-      onHighDrop?.(((c.price - q.high) / q.high) * 100);
+      onResult?.({
+        vsHighPct: ((c.price - q.high) / q.high) * 100,
+        vsLowPct: q.low != null ? ((c.price - q.low) / q.low) * 100 : null,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : '查询失败');
     } finally {
