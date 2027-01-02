@@ -76,7 +76,7 @@ const FEATURES = [
   { value: 'ladder', label: '补仓/止盈参考', desc: '宽基补仓止盈阶梯' },
   { value: 'holdings', label: '持仓', desc: '持仓分布与金额变化' },
   { value: 'trades', label: '交易记录', desc: '调仓流水与行情参考' },
-  { value: 'notes', label: '投资笔记', desc: '投资随笔与投资原则' },
+  { value: 'notes', label: '札记', desc: '投资随笔与投资心得' },
 ] as const;
 
 export default function Home() {
@@ -752,7 +752,7 @@ export default function Home() {
             <TradeRecords />
           </TabsContent>
 
-          {/* 投资笔记页面 */}
+          {/* 札记页面 */}
           <TabsContent value="notes">
             <InvestmentNotes />
           </TabsContent>

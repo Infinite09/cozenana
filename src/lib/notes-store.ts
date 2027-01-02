@@ -1,8 +1,8 @@
-// 投资笔记：投资随笔（journal）与投资原则（principle）
+// 札记：投资随笔（journal）与投资心得（reflection）
 // 云端表 notes：kind / content / weather / entry_time
 // 云端不可用时先暂存本机，恢复后自动补同步到云端
 
-export type NoteKind = 'journal' | 'principle';
+export type NoteKind = 'journal' | 'reflection';
 
 export interface Note {
   id: number | string;
