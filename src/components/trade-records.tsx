@@ -248,7 +248,7 @@ export default function TradeRecords() {
   return (
     <div className="space-y-6">
       {/* 行情参考 */}
-      <QuoteLookup />
+      <QuoteLookup onHighDrop={(pct) => setTier((pct >= 0 ? '+' : '') + pct.toFixed(1) + '%')} />
 
       {/* 记一笔 */}
       <Card>
