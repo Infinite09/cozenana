@@ -229,10 +229,11 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
         {/* 页面标题 */}
-        <div className="relative text-center mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 dark:text-slate-50 mb-2">
+        <div className="relative text-center mb-10">
+          <h1 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
             轻算
           </h1>
+          <div className="mx-auto mt-3 h-1 w-12 rounded-full bg-gradient-to-r from-teal-400 to-teal-600" />
           <button
             onClick={() => {
               signOut();
@@ -246,17 +247,23 @@ export default function Home() {
 
         {/* 首页：功能导航 */}
         {activeView === null ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-w-4xl mx-auto">
-            {FEATURES.map((f) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">
+            {FEATURES.map((f, i) => (
               <button
                 key={f.value}
                 onClick={() => setActiveView(f.value)}
-                className="group text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 hover:border-teal-500 hover:shadow-sm transition"
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-400 hover:shadow-lg"
               >
-                <div className="font-semibold text-slate-800 dark:text-slate-100 group-hover:text-teal-700">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold text-teal-600 dark:text-teal-400">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="h-1 w-8 rounded-full bg-slate-200 dark:bg-slate-700 transition-colors group-hover:bg-teal-400" />
+                </div>
+                <div className="mt-3 font-semibold text-slate-800 dark:text-slate-100">
                   {f.label}
                 </div>
-                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {f.desc}
                 </div>
               </button>
@@ -744,18 +751,18 @@ export default function Home() {
           </TabsContent>
 
             </Tabs>
+
+            {/* 底部说明 */}
+            <div className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <p>
+                数据来源：天天基金网（东方财富）净值数据，实时真实数据
+              </p>
+              <p className="mt-1">
+                计算结果仅供参考，投资有风险，入市需谨慎。
+              </p>
+            </div>
           </>
         )}
-
-        {/* 底部说明 */}
-        <div className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          <p>
-            数据来源：天天基金网（东方财富）净值数据，实时真实数据
-          </p>
-          <p className="mt-1">
-            计算结果仅供参考，投资有风险，入市需谨慎。
-          </p>
-        </div>
       </div>
     </div>
   );
