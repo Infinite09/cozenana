@@ -67,6 +67,16 @@ function getFundStats(fund: FundCompareSeries) {
   };
 }
 
+const FEATURES = [
+  { value: 'calculator', label: '定投计算', desc: '多期买入的累计投入与年化收益' },
+  { value: 'one-time', label: '收益计算', desc: '一次性投入的收益与年化' },
+  { value: 'comparison', label: '环比分析', desc: '两只基金同区间对比' },
+  { value: 'fund-compare', label: '基金对比', desc: '多只基金走势对比' },
+  { value: 'ladder', label: '补仓/止盈参考', desc: '宽基补仓止盈阶梯' },
+  { value: 'holdings', label: '持仓', desc: '持仓分布与金额变化' },
+  { value: 'trades', label: '交易记录', desc: '调仓流水与行情参考' },
+] as const;
+
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -87,6 +97,7 @@ export default function Home() {
   const [oneTimeResult, setOneTimeResult] = useState<OneTimeInvestmentResult | null>(null);
   const [oneTimeError, setOneTimeError] = useState<string | null>(null);
   const [oneTimeHistoryList, setOneTimeHistoryList] = useState<OneTimeInvestmentHistory[]>([]);
+  const [activeView, setActiveView] = useState<string | null>(null);
 
   // 检查登录状态
   useEffect(() => {
@@ -222,9 +233,6 @@ export default function Home() {
           <h1 className="text-4xl font-bold text-slate-900 dark:text-slate-50 mb-2">
             轻算
           </h1>
-          <p className="text-slate-600 dark:text-slate-400">
-            轻量计算 · 结果本地保存
-          </p>
           <button
             onClick={() => {
               signOut();
@@ -236,17 +244,42 @@ export default function Home() {
           </button>
         </div>
 
-        {/* 功能切换标签页 */}
-        <Tabs defaultValue="calculator" className="space-y-6">
-          <TabsList className="grid w-full max-w-5xl mx-auto grid-cols-3 lg:grid-cols-7">
-            <TabsTrigger value="calculator">定投计算</TabsTrigger>
-            <TabsTrigger value="one-time">收益计算</TabsTrigger>
-            <TabsTrigger value="comparison">环比分析</TabsTrigger>
-            <TabsTrigger value="fund-compare">基金对比</TabsTrigger>
-            <TabsTrigger value="ladder">补仓/止盈参考</TabsTrigger>
-            <TabsTrigger value="holdings">持仓</TabsTrigger>
-            <TabsTrigger value="trades">交易记录</TabsTrigger>
-          </TabsList>
+        {/* 首页：功能导航 */}
+        {activeView === null ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-w-4xl mx-auto">
+            {FEATURES.map((f) => (
+              <button
+                key={f.value}
+                onClick={() => setActiveView(f.value)}
+                className="group text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 hover:border-teal-500 hover:shadow-sm transition"
+              >
+                <div className="font-semibold text-slate-800 dark:text-slate-100 group-hover:text-teal-700">
+                  {f.label}
+                </div>
+                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {f.desc}
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="max-w-5xl mx-auto mb-4">
+              <button
+                onClick={() => setActiveView(null)}
+                className="text-sm text-slate-500 underline hover:text-slate-700"
+              >
+                ← 返回首页
+              </button>
+            </div>
+            <Tabs value={activeView} onValueChange={setActiveView} className="space-y-6">
+              <TabsList className="flex w-full max-w-5xl mx-auto overflow-x-auto">
+                {FEATURES.map((f) => (
+                  <TabsTrigger key={f.value} value={f.value} className="flex-none">
+                    {f.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
 
           {/* 定投计算页面 */}
           <TabsContent value="calculator">
@@ -710,7 +743,9 @@ export default function Home() {
             <TradeRecords />
           </TabsContent>
 
-        </Tabs>
+            </Tabs>
+          </>
+        )}
 
         {/* 底部说明 */}
         <div className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
