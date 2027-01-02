@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { exportCsv } from '@/lib/export-csv';
+import { listEntries } from '@/lib/holdings-store';
 import {
   deleteTrade,
   insertTrade,
@@ -43,7 +44,8 @@ export default function TradeRecords() {
   const [loading, setLoading] = useState(false);
 
   const [tradeDate, setTradeDate] = useState('');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState('QQQ');
+  const [holdingNames, setHoldingNames] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [category, setCategory] = useState<TradeCategory>('美股');
   const [side, setSide] = useState<TradeSide>('buy');
@@ -58,6 +60,14 @@ export default function TradeRecords() {
   useEffect(() => {
     setTradeDate(new Date().toISOString().split('T')[0]);
     load();
+    (async () => {
+      try {
+        const entries = await listEntries();
+        setHoldingNames(Array.from(new Set(entries.map((e) => e.name.trim()).filter(Boolean))));
+      } catch {
+        // 读取失败则下拉为空，仍可手动输入
+      }
+    })();
   }, []);
 
   useEffect(() => {
@@ -256,7 +266,23 @@ export default function TradeRecords() {
             </div>
             <div className="space-y-2">
               <Label>代码</Label>
-              <Input placeholder="QQQ" value={code} onChange={(e) => setCode(e.target.value)} />
+              <Input
+                list="trade-code-options"
+                placeholder="QQQ"
+                value={code}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCode(v);
+                  if (holdingNames.includes(v.trim()) && !name.trim()) {
+                    setName(v.trim());
+                  }
+                }}
+              />
+              <datalist id="trade-code-options">
+                {holdingNames.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
             </div>
             <div className="space-y-2">
               <Label>名称</Label>
